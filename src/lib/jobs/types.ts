@@ -7,14 +7,16 @@
  * know where a job came from.
  */
 
-export type RemoteType = "onsite" | "hybrid" | "remote";
+/** "unspecified" = the source did not say. We never guess and present it as fact. */
+export type RemoteType = "onsite" | "hybrid" | "remote" | "unspecified";
 
 export type EmploymentType =
   | "full_time"
   | "part_time"
   | "contract"
   | "temporary"
-  | "internship";
+  | "internship"
+  | "unspecified";
 
 export type Seniority =
   | "entry"
@@ -22,7 +24,8 @@ export type Seniority =
   | "senior"
   | "manager"
   | "director"
-  | "executive";
+  | "executive"
+  | "unspecified";
 
 export type SalaryPeriod = "year" | "month" | "hour";
 
@@ -41,9 +44,11 @@ export interface Salary {
 }
 
 export interface JobLocation {
-  /** ISO 3166-1 alpha-2 country code, e.g. "AE", "QA", "GB". */
-  countryCode: string;
+  /** ISO 3166-1 alpha-2 country code, e.g. "AE", "QA", "GB". Missing for multi-country or worldwide roles. */
+  countryCode?: string;
   city?: string;
+  /** Free-text area as the source gave it, e.g. "Anywhere", "Europe", "USA, Canada". */
+  region?: string;
 }
 
 export interface Job {
@@ -51,6 +56,8 @@ export interface Job {
   id: string;
   /** Which connector supplied this job (e.g. "sample", "adzuna"). */
   sourceId: string;
+  /** Display name of the source. Shown on every job: most sources require attribution. */
+  sourceName: string;
   /** The job's id inside the original source. */
   sourceJobId: string;
 
@@ -62,8 +69,10 @@ export interface Job {
   seniority: Seniority;
   industry: string;
 
-  /** Plain-text description. */
+  /** Plain-text description (HTML is always converted to text first). */
   description: string;
+  /** true when the source only provides a shortened description. */
+  descriptionIsExcerpt?: boolean;
   /** Skills mentioned in the vacancy (used for matching in Phase 5). */
   skills: string[];
 
@@ -76,4 +85,7 @@ export interface Job {
 
   /** Where the candidate applies. We never submit applications automatically. */
   applyUrl: string;
+
+  /** Filled in by duplicate detection: the same vacancy found on other sources. */
+  alsoListedOn?: { sourceName: string; url: string }[];
 }

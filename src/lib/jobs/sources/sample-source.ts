@@ -16,7 +16,7 @@ function daysFromNow(days: number, now: Date): string {
   return new Date(now.getTime() + days * DAY_MS).toISOString();
 }
 
-type SampleJob = Omit<Job, "id" | "sourceId" | "postedAt" | "expiresAt"> & {
+type SampleJob = Omit<Job, "id" | "sourceId" | "sourceName" | "postedAt" | "expiresAt"> & {
   postedDaysAgo: number;
   /** Days until expiry; negative = already expired; undefined = unknown. */
   expiresInDays?: number;
@@ -299,12 +299,15 @@ export const sampleSource: JobSource = {
     kind: "sample",
     notes: "Fictional vacancies created for development and testing only.",
   },
+  // Used automatically when no live source returns jobs, or always with SHOW_SAMPLE_JOBS=true.
+  isEnabled: () => process.env.SHOW_SAMPLE_JOBS === "true",
   async fetchJobs(): Promise<Job[]> {
     const now = new Date();
     return SAMPLE_JOBS.map(({ postedDaysAgo, expiresInDays, ...job }) => ({
       ...job,
       id: `sample:${job.sourceJobId}`,
       sourceId: "sample",
+      sourceName: "Sample data",
       postedAt: daysFromNow(-postedDaysAgo, now),
       expiresAt: expiresInDays === undefined ? undefined : daysFromNow(expiresInDays, now),
     }));

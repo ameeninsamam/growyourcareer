@@ -70,7 +70,7 @@ Why this shape:
 | LinkedIn, Indeed, Glassdoor, Bayt, GulfTalent, Naukrigulf | **Do not scrape.** Their terms forbid it. Use only through official partner programmes if you're ever accepted. |
 | Official job APIs (e.g. Adzuna, USAJobs, the Reed API, Jooble) | Usable within their terms. Usually attribution is required, there are rate limits, and some restrict commercial use or require linking back. **Read each one's terms before connecting.** |
 | Public applicant-tracking job boards (Greenhouse, Lever, Ashby, Workable, SmartRecruiters public endpoints) | Commonly used for public postings. Check each provider's terms, link to the original posting, and don't republish full descriptions where that's restricted. |
-| Remote-job feeds (e.g. Remotive, Arbeitnow, RemoteOK) | Free with conditions: typically attribution and link-back. Some forbid redistribution to competing boards. |
+| Remote-job feeds | **Jobicy:** allowed in your own product with attribution and its original URL, polled at most hourly (connected). **Remotive:** *rejected*: its terms forbid showing its jobs to collect sign-ups, and commercial use needs their paid API. **Arbeitnow:** terms not yet reviewed. |
 | Company career pages | Only where robots.txt and the site's terms allow it. Prefer their applicant-tracking feed. |
 
 Every connector records its licence terms in code (`licence` field). **No new source goes live without its terms being checked.**
@@ -119,8 +119,8 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | Phase | Deliverable | Done when… | Est. time |
 |---|---|---|---|
 | **1 ✅** | Job dashboard (search, filters, details, API, tests) | builds, tests pass, works in a browser | done |
-| 2 | 2–3 licensed job sources (e.g. Adzuna and Remotive) | real vacancies on the dashboard, attribution shown | 1–2 weeks |
-| 3 | Supabase database, scheduled import, duplicate and expiry detection | jobs stored; the same job from two sources shown once | 2 weeks |
+| **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; live fetch to be confirmed on your computer |
+| 3 | Supabase database and scheduled import. *Duplicate and expiry detection are already done in code.* | jobs stored; the same job from two sources shown once | 1–2 weeks |
 | 4 | Sign-up/login, CV upload (private storage), AI extraction, profile the user verifies | user uploads a CV, corrects the profile, can delete everything | 2–3 weeks |
 | 5 | Explained match scores | each job shows score, matched and missing skills, and reasons | 2 weeks |
 | 6 | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | 3–4 weeks |
@@ -128,7 +128,7 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | — | **Private beta with 20–50 real users** | feedback collected and fixed | 2–4 weeks |
 | 8 | Application tracker and interview coach | pipeline board, reminders, mock-interview chat | 3–4 weeks |
 | 9 | Company research and networking drafts (always user-approved) | drafts only, nothing sent automatically | 2–3 weeks |
-| 10 | Recruiter dashboard (consent-based, human decisions only) | legal review completed first | 6+ weeks |
+| 10 | ~~Recruiter dashboard~~ **On hold by decision (Dec 2026).** Job-seeker product first. | — | — |
 | 11 | Subscriptions, usage limits, billing | Stripe or a regional payment provider | 2–3 weeks |
 | 12 | Commercial launch and expansion | — | ongoing |
 

@@ -8,6 +8,7 @@ function job(overrides: Partial<Job>): Job {
   return {
     id: "t:1",
     sourceId: "t",
+    sourceName: "Test",
     sourceJobId: "1",
     title: "Internal Auditor",
     company: "Test Co",

@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400">
-          CareerPilot · Phase 1 preview · We never apply to jobs or contact anyone on your behalf without your approval.
+          CareerPilot · Early preview · We never apply to jobs or contact anyone on your behalf without your approval.
         </footer>
       </body>
     </html>

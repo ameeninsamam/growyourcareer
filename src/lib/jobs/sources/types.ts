@@ -12,6 +12,8 @@ export interface JobSource {
   id: string;
   /** Human-readable name shown in the UI. */
   name: string;
+  /** The source's own website, linked in attributions. */
+  homepage?: string;
   /**
    * How we are allowed to use this source. Recorded for every connector so we
    * never add one without checking its terms first.
@@ -21,6 +23,8 @@ export interface JobSource {
     termsUrl?: string;
     notes: string;
   };
+  /** Whether this source is switched on (e.g. it has the API key it needs). */
+  isEnabled(): boolean;
   /** Fetch the current vacancies from this source, already in our Job shape. */
   fetchJobs(): Promise<Job[]>;
 }

@@ -63,7 +63,7 @@ export function isExpired(job: Job, now: Date = new Date()): boolean {
 /** Keyword search: every word typed must appear somewhere in the job. */
 function matchesKeywords(job: Job, q: string): boolean {
   if (!q) return true;
-  const haystack = [job.title, job.company, job.industry, job.description, job.location.city ?? "", ...job.skills]
+  const haystack = [job.title, job.company, job.industry, job.description, job.location.city ?? "", job.location.region ?? "", ...job.skills]
     .join(" ")
     .toLowerCase();
   return q
@@ -100,7 +100,7 @@ export function sortJobs(jobs: Job[], sort: JobFilters["sort"]): Job[] {
 
 /** The distinct values present in the data, used to build the filter dropdowns. */
 export function getFacets(jobs: Job[]) {
-  const countries = [...new Set(jobs.map((j) => j.location.countryCode))].sort();
+  const countries = [...new Set(jobs.map((j) => j.location.countryCode).filter((c): c is string => Boolean(c)))].sort();
   const industries = [...new Set(jobs.map((j) => j.industry))].sort();
   return { countries, industries };
 }

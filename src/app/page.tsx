@@ -18,8 +18,8 @@ export default async function JobsDashboard({
   const results = filterJobs(catalogue.jobs, filters, now);
   const { countries, industries } = getFacets(catalogue.jobs);
 
-  const usingSampleData = catalogue.sources.some((s) => s.kind === "sample");
   const failedSources = catalogue.sources.filter((s) => !s.ok);
+  const liveSources = catalogue.sources.filter((s) => s.ok && s.kind !== "sample");
   const remoteCount = catalogue.jobs.filter((j) => j.remoteType === "remote").length;
   const withSalary = catalogue.jobs.filter((j) => j.salary).length;
 
@@ -30,20 +30,30 @@ export default async function JobsDashboard({
         <p className="mt-1 text-sm text-slate-600">Search open vacancies across countries, industries and experience levels.</p>
       </div>
 
-      {usingSampleData && (
-        <div role="note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>Sample data.</strong> These vacancies and companies are fictional, for testing the dashboard. Real job sources are connected in Phase 2.
+      {catalogue.mode === "fallback" && (
+        <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>Live job sources are unavailable right now</strong>
+          {failedSources.length > 0 ? ` (${failedSources.map((s) => s.name).join(", ")} could not be reached)` : ""}.
+          Showing <strong>fictional sample vacancies</strong> instead. Please try again later.
         </div>
       )}
-
-      {failedSources.length > 0 && (
+      {catalogue.mode === "sample" && (
+        <div role="note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>Sample data is switched on.</strong> Vacancies marked “(sample)” are fictional.
+        </div>
+      )}
+      {catalogue.mode === "live" && failedSources.length > 0 && (
         <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
           Some job sources could not be reached: {failedSources.map((s) => s.name).join(", ")}. Showing results from the others.
         </div>
       )}
 
       <section aria-label="Summary" className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile label="Open vacancies" value={catalogue.jobs.length} hint={`${catalogue.expiredCount} expired hidden`} />
+        <StatTile
+          label="Open vacancies"
+          value={catalogue.jobs.length}
+          hint={`${catalogue.expiredCount} expired · ${catalogue.duplicatesRemoved} duplicate${catalogue.duplicatesRemoved === 1 ? "" : "s"} hidden`}
+        />
         <StatTile label="Countries" value={countries.length} />
         <StatTile label="Remote roles" value={remoteCount} />
         <StatTile label="Show a salary" value={withSalary} hint={`of ${catalogue.jobs.length} vacancies`} />
@@ -76,6 +86,25 @@ export default async function JobsDashboard({
                 </li>
               ))}
             </ul>
+          )}
+
+          {liveSources.length > 0 && (
+            <p className="mt-8 text-xs text-slate-400">
+              Jobs provided by{" "}
+              {liveSources.map((s, i) => (
+                <span key={s.id}>
+                  {i > 0 && ", "}
+                  {s.homepage ? (
+                    <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">
+                      {s.name}
+                    </a>
+                  ) : (
+                    s.name
+                  )}
+                </span>
+              ))}
+              . Listings are refreshed about once an hour; always check the original listing before applying.
+            </p>
           )}
         </section>
       </div>

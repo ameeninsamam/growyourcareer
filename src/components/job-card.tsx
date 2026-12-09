@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Job } from "@/lib/jobs/types";
-import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS, countryName } from "@/lib/jobs/labels";
+import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS, formatPlace } from "@/lib/jobs/labels";
 import { formatClosing, formatPosted, formatSalary } from "@/lib/format";
 import { Badge, Card } from "./ui";
 
 export function JobCard({ job, now }: { job: Job; now: Date }) {
-  const place = [job.location.city, countryName(job.location.countryCode)].filter(Boolean).join(", ");
+  const place = formatPlace(job.location);
   const closing = formatClosing(job.expiresAt, now);
   const closingSoon = job.expiresAt !== undefined && new Date(job.expiresAt).getTime() - now.getTime() < 7 * 86400000;
 
@@ -26,9 +26,9 @@ export function JobCard({ job, now }: { job: Job; now: Date }) {
       </div>
 
       <div className="mt-3 flex flex-wrap gap-1.5">
-        <Badge tone="accent">{REMOTE_LABELS[job.remoteType]}</Badge>
-        <Badge>{EMPLOYMENT_LABELS[job.employmentType]}</Badge>
-        <Badge>{SENIORITY_LABELS[job.seniority]}</Badge>
+        {job.remoteType !== "unspecified" && <Badge tone="accent">{REMOTE_LABELS[job.remoteType]}</Badge>}
+        {job.employmentType !== "unspecified" && <Badge>{EMPLOYMENT_LABELS[job.employmentType]}</Badge>}
+        {job.seniority !== "unspecified" && <Badge>{SENIORITY_LABELS[job.seniority]}</Badge>}
         <Badge>{job.industry}</Badge>
         {closing && <Badge tone={closingSoon ? "warn" : "neutral"}>{closing}</Badge>}
       </div>
@@ -39,7 +39,10 @@ export function JobCard({ job, now }: { job: Job; now: Date }) {
         <p className="text-sm font-medium text-slate-800">
           {job.salary ? formatSalary(job.salary) : <span className="font-normal text-slate-400">Salary not disclosed</span>}
         </p>
-        <p className="text-xs text-slate-400">{job.skills.slice(0, 4).join(" · ")}</p>
+        <p className="text-xs text-slate-400">
+          via {job.sourceName}
+          {job.alsoListedOn?.length ? ` + ${job.alsoListedOn.length} more` : ""}
+        </p>
       </div>
     </Card>
   );
