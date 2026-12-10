@@ -140,3 +140,8 @@ $$;
 
 revoke execute on function public.cleanup_old_jobs() from public, anon, authenticated;
 grant execute on function public.cleanup_old_jobs() to service_role;
+
+-- ---------------------------------------------------------------------
+-- 6. Tell the Data API about the new tables and functions straight away.
+-- ---------------------------------------------------------------------
+notify pgrst, 'reload schema';

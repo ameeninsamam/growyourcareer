@@ -39,6 +39,7 @@ Jobs are stored in Supabase (PostgreSQL):
 - **Row Level Security:** the public can only *read open jobs*. Writing, the import log and the import functions are server-only.
 - Old jobs are cleaned up automatically: 30 days after closing, or 45 days after a source last listed them.
 - If the database isn't configured, is empty, or is unreachable, the app fetches directly from the sources, so the site keeps working.
+- **Health check:** open `/api/status` to see whether the database settings are present and correct, whether the tables exist, and the latest imports. It never shows keys.
 
 **Setting up the database** (one time): open the Supabase dashboard → **SQL Editor** → **New query**, paste the whole of `supabase/migrations/0001_jobs.sql`, and click **Run**. Then add these two settings in Vercel (Project → Settings → Environment Variables) and redeploy:
 
