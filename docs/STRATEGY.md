@@ -119,8 +119,8 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | Phase | Deliverable | Done when… | Est. time |
 |---|---|---|---|
 | **1 ✅** | Job dashboard (search, filters, details, API, tests) | builds, tests pass, works in a browser | done |
-| **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; live fetch to be confirmed on your computer |
-| **3 ✅** | Supabase database, hourly refresh, import log, Row Level Security, cleanup | jobs stored; the same job from two sources shown once | done; live database to be confirmed after setup |
+| **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; confirmed live on Vercel |
+| **3 ✅** | Supabase database, hourly refresh, import log, Row Level Security, cleanup | jobs stored; the same job from two sources shown once | done; confirmed live (100 jobs stored) |
 | 4 | Sign-up/login, CV upload (private storage), AI extraction, profile the user verifies | user uploads a CV, corrects the profile, can delete everything | 2–3 weeks |
 | 5 | Explained match scores | each job shows score, matched and missing skills, and reasons | 2 weeks |
 | 6 | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | 3–4 weeks |

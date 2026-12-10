@@ -128,10 +128,9 @@ docs/STRATEGY.md            ← business and technical plan
 
 ## Known limitations (honest list)
 
-- **Live fetching has not yet been seen working against the real Jobicy and Adzuna servers.** The cloud workspace where this was built blocks those sites, so the connectors were tested with example responses in each API's documented format and a local mock server. The first time you run it on your computer, check that real jobs appear. If they don't, the dashboard shows a warning naming the source.
+- Jobicy and the Supabase database are confirmed working on the live site.
 - The Adzuna connector was written from Adzuna's documented response format and has not yet been checked against a live response.
 - No Gulf-specific job source yet (free options are scarce). This is a priority to solve.
-- The database code was tested here against PostgreSQL 17 and PostgREST (the same software Supabase uses) with Supabase's standard roles, not against your actual Supabase project. Confirm on the live site after setup: `/api/jobs` should show `"storage":"database"`.
 - On the very first visit after setup, jobs are fetched directly while the database fills; from the next visit they come from the database.
 - Search and filtering still happen in the app over up to 3,000 stored jobs. This is fine for now; it moves into the database when the job count grows.
 - A missing or expired job page shows "Page not found", but the server still returns HTTP status 200 instead of 404 (a side-effect of page streaming). Search engines will need this fixed before public launch.
