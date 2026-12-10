@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeKey, describeUrl, hasStraySpaces } from "./diagnose";
+import { describeKey, describeUrl, hasStraySpaces, normaliseSupabaseUrl } from "./diagnose";
 
 const jwt = (role: string) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
 
@@ -14,9 +14,15 @@ describe("setup diagnosis (never reveals values)", () => {
   });
   it("checks the project URL", () => {
     expect(describeUrl("https://abcd.supabase.co")).toBe("ok (abcd.supabase.co)");
-    expect(describeUrl("https://abcd.supabase.co/rest/v1")).toMatch(/extra path/);
+    expect(describeUrl("https://abcd.supabase.co/rest/v1/")).toMatch(/^ok \(abcd\.supabase\.co\) \(extra/);
+    expect(describeUrl("https://abcd.supabase.co/something")).toMatch(/extra path/);
     expect(describeUrl("abcd.supabase.co")).toMatch(/invalid/);
     expect(describeUrl(undefined)).toBe("missing");
+  });
+  it("repairs the common copy mistakes in the project URL", () => {
+    for (const pasted of ["https://abcd.supabase.co/rest/v1/", "https://abcd.supabase.co/rest/v1", " https://abcd.supabase.co/ ", "https://abcd.supabase.co"]) {
+      expect(normaliseSupabaseUrl(pasted)).toBe("https://abcd.supabase.co");
+    }
   });
   it("spots stray spaces", () => {
     expect(hasStraySpaces(" sb_secret_x")).toBe(true);

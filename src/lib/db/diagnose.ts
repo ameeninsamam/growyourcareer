@@ -28,13 +28,23 @@ export function describeKey(key: string | undefined): KeyKind {
   return "unrecognised (check for extra spaces or a partial copy)";
 }
 
+/**
+ * Supabase's dashboard often shows the address as https://<project>.supabase.co/rest/v1/.
+ * The library adds "/rest/v1" itself, so we remove it (and spaces/trailing slashes) if pasted.
+ */
+export function normaliseSupabaseUrl(url: string): string {
+  return url.trim().replace(/\/+$/, "").replace(/\/rest\/v1$/i, "").replace(/\/+$/, "");
+}
+
 export function describeUrl(url: string | undefined): string {
   if (!url) return "missing";
   try {
-    const u = new URL(url.trim());
+    const cleaned = normaliseSupabaseUrl(url);
+    const u = new URL(cleaned);
     if (u.protocol !== "https:" && u.hostname !== "localhost") return "invalid (must start with https://)";
     if (u.pathname !== "/" && u.pathname !== "") return `has an extra path "${u.pathname}" (use only https://<project>.supabase.co)`;
-    return `ok (${u.hostname})`;
+    const fixed = cleaned !== url ? " (extra '/rest/v1/' or spaces removed automatically)" : "";
+    return `ok (${u.hostname})${fixed}`;
   } catch {
     return "invalid (not a web address)";
   }

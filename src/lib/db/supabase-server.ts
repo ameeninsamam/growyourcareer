@@ -1,5 +1,6 @@
 import "server-only"; // build fails if this file is ever imported into browser code
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { normaliseSupabaseUrl } from "./diagnose";
 
 /**
  * Database connection for SERVER code only.
@@ -26,7 +27,7 @@ export function getServerSupabase(): SupabaseClient | null {
     client = null;
     return client;
   }
-  client = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+  client = createClient(normaliseSupabaseUrl(process.env.SUPABASE_URL!), process.env.SUPABASE_SECRET_KEY!.trim(), {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
   return client;
