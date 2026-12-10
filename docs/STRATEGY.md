@@ -121,7 +121,7 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | **1 ✅** | Job dashboard (search, filters, details, API, tests) | builds, tests pass, works in a browser | done |
 | **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; confirmed live on Vercel |
 | **3 ✅** | Supabase database, hourly refresh, import log, Row Level Security, cleanup | jobs stored; the same job from two sources shown once | done; confirmed live (100 jobs stored) |
-| 4 | Sign-up/login, CV upload (private storage), AI extraction, profile the user verifies | user uploads a CV, corrects the profile, can delete everything | 2–3 weeks |
+| **4 ✅** (AI part later) | Sign-up/login, CV upload (private storage), profile the user verifies, data download and deletion. AI extraction is added once the Claude API key is set up. | user uploads a CV, corrects the profile, can delete everything | built and tested locally; to confirm live |
 | 5 | Explained match scores | each job shows score, matched and missing skills, and reasons | 2 weeks |
 | 6 | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | 3–4 weeks |
 | 7 | Cover letters, application emails, application-question answers | generated from approved profile content only | 1–2 weeks |
@@ -131,6 +131,8 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | 10 | ~~Recruiter dashboard~~ **On hold by decision (Dec 2026).** Job-seeker product first. | — | — |
 | 11 | Subscriptions, usage limits, billing | Stripe or a regional payment provider | 2–3 weeks |
 | 12 | Commercial launch and expansion | — | ongoing |
+
+**Decision (Dec 2026):** the Claude API is set up last. Until then features use transparent rules (for example, the skills dictionary); AI improves them later without changing how they work for the user.
 
 **Realistic MVP (Phases 1–7 plus beta): about 4–6 months.**
 

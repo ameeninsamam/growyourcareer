@@ -54,3 +54,15 @@ export function describeUrl(url: string | undefined): string {
 export function hasStraySpaces(value: string | undefined): boolean {
   return value !== undefined && value !== value.trim();
 }
+
+/** For the sign-in key, which should be the PUBLISHABLE one (the opposite of the database key). */
+export function describePublishableKey(key: string | undefined): string {
+  if (!key) return "missing (sign-in is switched off)";
+  const k = key.trim();
+  if (k.startsWith("sb_publishable_")) return "publishable (correct)";
+  if (k.startsWith("sb_secret_")) return "SECRET key (wrong and unsafe: replace it with the PUBLISHABLE key now)";
+  const kind = describeKey(k);
+  if (kind.startsWith("legacy anon")) return "legacy anon (works)";
+  if (kind.startsWith("legacy service_role")) return "legacy service_role (wrong and unsafe: use the PUBLISHABLE key)";
+  return "unrecognised (check for extra spaces or a partial copy)";
+}

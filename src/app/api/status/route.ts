@@ -1,6 +1,6 @@
 import { connection } from "next/server";
 import { getServerSupabase, isDatabaseConfigured } from "@/lib/db/supabase-server";
-import { describeKey, describeUrl, hasStraySpaces } from "@/lib/db/diagnose";
+import { describeKey, describePublishableKey, describeUrl, hasStraySpaces } from "@/lib/db/diagnose";
 import { LIVE_SOURCES } from "@/lib/jobs/sources";
 
 /**
@@ -16,6 +16,10 @@ export async function GET() {
   const settings = {
     SUPABASE_URL: describeUrl(url),
     SUPABASE_SECRET_KEY: describeKey(key),
+    NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: describePublishableKey(
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    ),
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL ? describeUrl(process.env.NEXT_PUBLIC_SUPABASE_URL) : "not set (SUPABASE_URL is used instead)",
     strayspaces: hasStraySpaces(url) || hasStraySpaces(key) ? "yes: remove spaces/line breaks before or after the values" : "no",
   };
 
@@ -38,6 +42,15 @@ export async function GET() {
     .order("started_at", { ascending: false })
     .limit(5);
 
+  // Phase 4 tables: profiles, CVs and the private CV storage folder.
+  const profiles = await db.from("profiles").select("user_id", { count: "exact" }).limit(1);
+  const bucket = await db.storage.getBucket("cvs");
+  const accounts = {
+    setupRun: !profiles.error && !bucket.error,
+    profilesStored: profiles.count ?? null,
+    cvStorage: bucket.error ? "missing (run supabase/migrations/0002_profiles.sql)" : bucket.data?.public ? "PUBLIC (unsafe!)" : "private (correct)",
+  };
+
   const describe = (e: { message?: string; code?: string; hint?: string | null }) =>
     ([e.message, e.code && `code ${e.code}`, e.hint].filter(Boolean).join(" · ") || "no details returned") +
     (/fetch failed|ENOTFOUND|ECONNREFUSED/i.test(e.message ?? "") ? " (cannot reach the database: check SUPABASE_URL)" : "");
@@ -55,6 +68,7 @@ export async function GET() {
   return Response.json({
     database: { connected: !problem, problem: problem ?? null, jobsStored: jobs.count ?? null },
     settings,
+    accounts,
     sources,
     recentImports: runs.data ?? [],
   });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeKey, describeUrl, hasStraySpaces, normaliseSupabaseUrl } from "./diagnose";
+import { describePublishableKey, describeKey, describeUrl, hasStraySpaces, normaliseSupabaseUrl } from "./diagnose";
 
 const jwt = (role: string) => `eyJhbGciOiJIUzI1NiJ9.${Buffer.from(JSON.stringify({ role })).toString("base64url")}.sig`;
 
@@ -30,5 +30,14 @@ describe("setup diagnosis (never reveals values)", () => {
   });
   it("never includes the secret in its output", () => {
     expect(describeKey("sb_secret_TOPSECRET")).not.toContain("TOPSECRET");
+  });
+});
+
+describe("describePublishableKey", () => {
+  it("accepts the publishable key and flags dangerous mix-ups", () => {
+    expect(describePublishableKey(undefined)).toMatch(/^missing/);
+    expect(describePublishableKey(" sb_publishable_abc ")).toBe("publishable (correct)");
+    expect(describePublishableKey("sb_secret_abc")).toMatch(/^SECRET key/);
+    expect(describePublishableKey("nonsense")).toMatch(/^unrecognised/);
   });
 });

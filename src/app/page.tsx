@@ -12,7 +12,9 @@ export default async function JobsDashboard({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const filters = parseFilters(await searchParams);
+  const params = await searchParams;
+  const filters = parseFilters(params);
+  const accountDeleted = params.deleted === "1";
   await io(); // tells Next.js the time below must be read fresh for every visitor
   const now = new Date();
   const catalogue = await getJobCatalogue(now);
@@ -31,6 +33,11 @@ export default async function JobsDashboard({
         <p className="mt-1 text-sm text-slate-600">Search open vacancies across countries, industries and experience levels.</p>
       </div>
 
+      {accountDeleted && (
+        <div role="status" className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+          Your account, profile and CV files have been permanently deleted.
+        </div>
+      )}
       {catalogue.mode === "fallback" && (
         <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           <strong>Live job sources are unavailable right now</strong>

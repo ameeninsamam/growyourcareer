@@ -13,9 +13,9 @@ export function SiteHeader() {
             Jobs
           </Link>
           {/* Future phases — shown disabled so the roadmap is visible but nothing pretends to work. */}
-          <span className="hidden cursor-not-allowed text-slate-400 sm:inline" title="Coming in Phase 4">
+          <Link href="/profile" className="hover:text-slate-900">
             My profile
-          </span>
+          </Link>
           <span className="hidden cursor-not-allowed text-slate-400 sm:inline" title="Coming in Phase 6">
             Resume Studio
           </span>

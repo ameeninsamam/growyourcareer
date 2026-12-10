@@ -15,7 +15,10 @@ See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, ris
 - Salaries are shown in their original currency and labelled as *published by employer* or *estimate*.
 - JSON API at `/api/jobs`, which accepts the same filters as the dashboard.
 - A "connector" system so new job sources can be added one file at a time (Phase 2).
-- 32 automated tests: search and filters, both connectors (using example API responses), duplicate detection, database conversion, and safety checks.
+- **Accounts and profiles (Phase 4):** sign in with an emailed link (no password), upload a PDF or Word CV into private storage, see the text we read from it, tick the skills found in it that you genuinely have, fill in your profile, download all your data, or permanently delete everything.
+- A starter skills dictionary (about 170 skills, including finance and audit) that recognises different spellings ("MS Excel" = "Microsoft Excel").
+- An activity log of important actions (sign-in, CV upload, profile saved, data downloaded).
+- 61 automated tests, plus a browser test of the whole account flow (sign-in, upload, profile, security between two users, deletion).
 
 ## Job sources (Phase 2)
 
@@ -55,6 +58,20 @@ To switch on Adzuna:
 1. Register at https://developer.adzuna.com/ (free).
 2. Put your App ID and App Key into `.env.local`.
 3. Restart `npm run dev`.
+
+## Accounts and CVs (Phase 4)
+
+**One-time setup (in the browser):**
+1. Supabase → **SQL Editor** → **New query** → paste all of `supabase/migrations/0002_profiles.sql` → **Run**.
+2. Vercel → Settings → Environment Variables: add `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the *publishable* key, `sb_publishable_…`) and `NEXT_PUBLIC_SUPABASE_URL` (the project URL without `/rest/v1/`). Then redeploy.
+3. Supabase → **Authentication** → **URL Configuration**: Site URL `https://growyourcareer.vercel.app`, Redirect URL `https://growyourcareer.vercel.app/**`.
+4. Check `/api/status`: `accounts.setupRun` should be `true` and `cvStorage` `private (correct)`.
+
+**How your data is protected:** each user can only reach their own profile, CVs and activity log (Row Level Security, tested with two users). CV files are in a private storage folder per user; downloads use links that expire after 60 seconds. Files are checked by their content (not just the name), limited to 4 MB, and the original is never changed.
+
+**No AI yet.** Skills are suggested by matching your CV text against the skills dictionary, and nothing is added without your tick. AI reading of CVs comes once the Claude API key is added.
+
+**Email limits:** Supabase's built-in email service is for testing only. It sends just a few emails per hour, and only to addresses of members of your Supabase team. Before inviting real users, connect a proper email service (for example Resend's free tier) under Supabase → Authentication → Emails → SMTP settings.
 
 ## Run it on your own computer
 
@@ -135,4 +152,7 @@ docs/STRATEGY.md            ← business and technical plan
 - Search and filtering still happen in the app over up to 3,000 stored jobs. This is fine for now; it moves into the database when the job count grows.
 - A missing or expired job page shows "Page not found", but the server still returns HTTP status 200 instead of 404 (a side-effect of page streaming). Search engines will need this fixed before public launch.
 - On phones, the filter panel appears above the results. A collapsible filter panel is a later polish item.
-- The "My profile", "Resume Studio" and "Applications" menu items are greyed out until their phases.
+- The "Resume Studio" and "Applications" menu items are greyed out until their phases.
+- Sign-in links must be opened in the same browser that requested them.
+- Scanned (image-only) PDF CVs can't be read yet; the app says so and asks for a Word or text-based PDF.
+- Skill suggestions only find skills in the dictionary, and two-column CV layouts may be read in a jumbled order (you can see the text we read).
