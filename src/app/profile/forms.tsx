@@ -1,7 +1,8 @@
 "use client";
 
 import { useActionState, useRef, useEffect } from "react";
-import { REMOTE_PREFERENCE_LABELS, type Profile } from "@/lib/profile/profile";
+import { CAREER_LEVELS, REMOTE_PREFERENCE_LABELS, type Profile } from "@/lib/profile/profile";
+import { INDUSTRIES } from "@/lib/matching/industries";
 import { deleteAccount, saveProfile, uploadCv, type FormState } from "./actions";
 
 const input =
@@ -120,7 +121,45 @@ export function ProfileForm({ profile, countryLabel, preferredLabels }: { profil
             ))}
           </select>
         </Field>
+        <Field label="Career level" name="seniority" hint="The level you work at now or are aiming for.">
+          <select id="seniority" name="seniority" defaultValue={v("seniority", profile.seniority ?? "")} className={input}>
+            <option value="">Not set</option>
+            {Object.entries(CAREER_LEVELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field label="Salary expectation" name="salaryExpectation" hint="Used to flag jobs that pay less. Never shared." error={e.salaryExpectation ?? e.salaryCurrency}>
+          <div className="flex gap-2">
+            <input id="salaryExpectation" name="salaryExpectation" inputMode="numeric" defaultValue={v("salaryExpectation", profile.salaryExpectation ? String(profile.salaryExpectation) : "")} className={input} placeholder="25000" />
+            <select name="salaryCurrency" aria-label="Currency" defaultValue={v("salaryCurrency", profile.salaryCurrency)} className={`${input} w-24`}>
+              <option value="">–</option>
+              {["QAR", "AED", "SAR", "KWD", "BHD", "OMR", "USD", "EUR", "GBP", "INR", "PKR", "EGP", "SGD", "AUD", "CAD"].map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <select name="salaryPeriod" aria-label="Per" defaultValue={v("salaryPeriod", profile.salaryPeriod)} className={`${input} w-28`}>
+              <option value="month">/ month</option>
+              <option value="year">/ year</option>
+            </select>
+          </div>
+        </Field>
       </div>
+
+      <fieldset>
+        <legend className="block text-sm font-medium text-slate-700">Industries you have worked in</legend>
+        <p className="text-xs text-slate-500">Helps compare you with jobs in the same industry. Up to 10.</p>
+        <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+          {Object.entries(INDUSTRIES).map(([key, label]) => (
+            <label key={key} className="flex items-center gap-2 text-sm text-slate-700">
+              <input type="checkbox" name="industries" value={key} defaultChecked={profile.industries.includes(key as never)} className="h-4 w-4 rounded border-slate-300" />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
 
       <Field label="Job titles you are looking for" name="targetTitles" hint="One per line or separated by commas." error={e.targetTitles}>
         <textarea id="targetTitles" name="targetTitles" rows={2} defaultValue={v("targetTitles", profile.targetTitles.join("\n"))} className={input} />

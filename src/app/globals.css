@@ -1,5 +1,80 @@
 @import "tailwindcss";
 
+/* Dark mode follows a "dark" class on <html> (set from the user's choice, or the system setting). */
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme inline {
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-inverse: var(--inverse);
+  --color-inverse-fg: var(--inverse-fg);
+}
+
+:root {
+  --surface: #ffffff;
+  --canvas: #f8f9fb;
+  --inverse: #0f172a;
+  --inverse-fg: #f8fafc;
+  color-scheme: light;
+}
+
+/*
+ * Dark theme: the grey ("slate") scale is reversed and the tinted backgrounds are
+ * darkened, so every page gets a matching dark version without separate styles.
+ */
+.dark {
+  --surface: #12161d;
+  --canvas: #0b0e13;
+  --inverse: #e2e8f0;
+  --inverse-fg: #0f172a;
+  color-scheme: dark;
+
+  --color-slate-50: #0f1318;
+  --color-slate-100: #1a1f27;
+  --color-slate-200: #262c36;
+  --color-slate-300: #353d4a;
+  --color-slate-400: #6b7686;
+  --color-slate-500: #8c97a8;
+  --color-slate-600: #a9b4c3;
+  --color-slate-700: #c4cdd9;
+  --color-slate-800: #dbe2ea;
+  --color-slate-900: #eef2f6;
+  --color-slate-950: #f8fafc;
+
+  --color-indigo-50: #1a1c38;
+  --color-indigo-100: #222652;
+  --color-indigo-200: #2f3577;
+  --color-indigo-300: #3f47a0;
+  --color-indigo-700: #a5b4fc;
+  --color-indigo-800: #c7d2fe;
+  --color-indigo-900: #e0e7ff;
+
+  --color-emerald-50: #0e2620;
+  --color-emerald-100: #12342a;
+  --color-emerald-200: #1c4a3b;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+
+  --color-amber-50: #2a210e;
+  --color-amber-100: #3a2d12;
+  --color-amber-200: #574318;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+
+  --color-red-50: #2c1416;
+  --color-red-100: #3b1a1d;
+  --color-red-200: #5a2328;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+}
+
+/* Smooth, subtle transitions for interactive elements (disabled for users who prefer less motion). */
+@media (prefers-reduced-motion: no-preference) {
+  a, button, input, select, textarea, summary { transition: color 120ms, background-color 120ms, border-color 120ms, box-shadow 120ms, opacity 120ms; }
+}
+
+@media print {
+  .no-print { display: none !important; }
 }

@@ -1,134 +1,210 @@
-import { io } from "next/cache";
-import { FilterPanel } from "@/components/filter-panel";
-import { JobCard } from "@/components/job-card";
-import { StatTile } from "@/components/ui";
-import { formatAgo } from "@/lib/format";
-import { filterJobs, getFacets, hasActiveFilters, parseFilters } from "@/lib/jobs/filters";
-import { getJobCatalogue } from "@/lib/jobs/service";
+import Link from "next/link";
+import { RunSearchButton } from "@/components/overview/run-search";
+import { ApplicationTiles, BestOpportunities, PipelineChart, RecentActivity } from "@/components/overview/widgets";
+import { Badge, Card, CardHeader, Notice, StatTile } from "@/components/ui";
+import { formatAgo, formatPosted } from "@/lib/format";
+import { buildInsights } from "@/lib/insights/insights";
+import { EMPLOYMENT_LABELS } from "@/lib/jobs/labels";
+import { getNow, getProfileContext, getScoredJobs } from "@/lib/workspace/server";
+import { snapshotOf } from "@/lib/workspace/snapshot";
 
-/** The job dashboard. Runs on the server, so job data never needs a separate API call from the browser. */
-export default async function JobsDashboard({
-  searchParams,
-}: {
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
-}) {
+const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+const fmt = (n: number) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0 }).format(n);
+
+/** The Overview: what's new, what's worth applying for, and how the search is going. */
+export default async function Overview({ searchParams }: PageProps<"/">) {
   const params = await searchParams;
-  const filters = parseFilters(params);
   const accountDeleted = params.deleted === "1";
   // Supabase sends people here with ?error_code=... when a sign-in link has expired or was already used.
   const signInFailed = typeof params.error_code === "string" || params.error === "access_denied";
-  await io(); // tells Next.js the time below must be read fresh for every visitor
-  const now = new Date();
-  const catalogue = await getJobCatalogue(now);
-  const results = filterJobs(catalogue.jobs, filters, now);
-  const { countries, industries } = getFacets(catalogue.jobs);
 
-  const failedSources = catalogue.sources.filter((s) => !s.ok);
-  const liveSources = catalogue.sources.filter((s) => s.ok && s.kind !== "sample");
-  const remoteCount = catalogue.jobs.filter((j) => j.remoteType === "remote").length;
-  const withSalary = catalogue.jobs.filter((j) => j.salary).length;
+  const [now, catalogue, ctx] = await Promise.all([getNow(), getScoredJobs(), getProfileContext()]);
+  const items = catalogue.items;
+  const ranked = [...items].sort((a, b) => b.match.score - a.match.score);
+  const strong = items.filter((i) => i.match.band === "strong").length;
+  const dayAgo = now.getTime() - 86_400_000;
+  const newToday = items.filter((i) => new Date(i.job.postedAt).getTime() >= dayAgo).length;
+  const insights = buildInsights(items, ctx.profile.skills, ctx.cvText);
+  const firstName = ctx.mode === "demo" ? "DEMO candidate" : ctx.profile.fullName.split(" ")[0] || "there";
+  const failed = catalogue.sources.filter((s) => !s.ok);
+
+  const best = ranked.slice(0, 12).map(({ job, match }) => ({
+    ...snapshotOf(job, match),
+    employment: job.employmentType !== "unspecified" ? EMPLOYMENT_LABELS[job.employmentType] : undefined,
+    posted: formatPosted(job.postedAt, now),
+  }));
+  const newest = [...items]
+    .filter((i) => i.match.band === "strong" || i.match.band === "potential")
+    .sort((a, b) => b.job.postedAt.localeCompare(a.job.postedAt))
+    .slice(0, 5)
+    .map(({ job, match }) => ({ id: job.id, title: job.title, company: job.company, postedAt: job.postedAt, score: match.score }));
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div className="mb-6">
-        <h1 className="text-2xl font-semibold text-slate-900">Job dashboard</h1>
-        <p className="mt-1 text-sm text-slate-600">Search open vacancies across countries, industries and experience levels.</p>
+    <div className="mx-auto max-w-7xl space-y-6 px-4 py-6 sm:px-6">
+      {signInFailed && (
+        <Notice>
+          <strong>That sign-in link didn&apos;t work.</strong> Links work once, expire after an hour, and stop working when a newer one is
+          requested.{" "}
+          <Link href="/login" className="font-medium underline">
+            Request a new sign-in link
+          </Link>
+          .
+        </Notice>
+      )}
+      {accountDeleted && <Notice tone="good">Your account, profile and CV files have been permanently deleted.</Notice>}
+      {catalogue.mode === "fallback" && (
+        <Notice>
+          <strong>Live job sources are unavailable right now</strong>
+          {failed.length ? ` (${failed.map((s) => s.name).join(", ")} could not be reached)` : ""}. Only DEMO vacancies are shown.
+        </Notice>
+      )}
+
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold tracking-tight text-slate-900">Welcome back, {firstName}</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            {catalogue.lastUpdated ? `Job sources last searched ${formatAgo(catalogue.lastUpdated, now)}` : "Job sources are searched when the dashboard is opened"}
+            {" · "}
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden />
+              Automatic refresh: about hourly
+            </span>{" "}
+            ·{" "}
+            <Link href="/settings" className="underline hover:text-slate-800">
+              automation settings
+            </Link>
+          </p>
+        </div>
+        <RunSearchButton demo={ctx.mode === "demo"} />
       </div>
 
-      {signInFailed && (
-        <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>That sign-in link didn&apos;t work.</strong> Links work once, expire after an hour, and stop working
-          when a newer one is requested.{" "}
-          <a href="/login" className="font-medium underline">
-            Request a new sign-in link
-          </a>
-          .
-        </div>
-      )}
-      {accountDeleted && (
-        <div role="status" className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          Your account, profile and CV files have been permanently deleted.
-        </div>
-      )}
-      {catalogue.mode === "fallback" && (
-        <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>Live job sources are unavailable right now</strong>
-          {failedSources.length > 0 ? ` (${failedSources.map((s) => s.name).join(", ")} could not be reached)` : ""}.
-          Showing <strong>fictional sample vacancies</strong> instead. Please try again later.
-        </div>
-      )}
-      {catalogue.mode === "sample" && (
-        <div role="note" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          <strong>Sample data is switched on.</strong> Vacancies marked “(sample)” are fictional.
-        </div>
-      )}
-      {catalogue.mode === "live" && failedSources.length > 0 && (
-        <div role="alert" className="mb-6 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          Some job sources could not be reached: {failedSources.map((s) => s.name).join(", ")}. Showing results from the others.
-        </div>
+      {ctx.mode === "live" && !ctx.hasCv && (
+        <Notice tone="info">
+          <strong>Your matches are rough until you upload your CV.</strong>{" "}
+          <Link href="/profile" className="font-medium underline">
+            Upload your CV and confirm your skills
+          </Link>{" "}
+          so every score is based on your real experience.
+        </Notice>
       )}
 
-      <section aria-label="Summary" className="mb-8 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <StatTile
-          label="Open vacancies"
-          value={catalogue.jobs.length}
-          hint={`${catalogue.expiredCount} expired · ${catalogue.duplicatesRemoved} duplicate${catalogue.duplicatesRemoved === 1 ? "" : "s"} hidden`}
-        />
-        <StatTile label="Countries" value={countries.length} />
-        <StatTile label="Remote roles" value={remoteCount} />
-        <StatTile label="Show a salary" value={withSalary} hint={`of ${catalogue.jobs.length} vacancies`} />
+      <section aria-label="Key figures" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
+        <StatTile label="Jobs discovered" value={items.length} hint={`${catalogue.duplicatesRemoved} duplicates removed`} href="/jobs" />
+        <StatTile label="Strong matches" value={strong} hint="Scored 80 or more" href="/matches" />
+        <StatTile label="New in last 24h" value={newToday} href="/jobs?posted=1" />
+        <ApplicationTiles />
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-[280px_1fr]">
-        <aside className="lg:sticky lg:top-6 lg:self-start">
-          <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-            <FilterPanel filters={filters} countries={countries} industries={industries} />
-          </div>
-        </aside>
-
-        <section aria-label="Results">
-          <p className="mb-4 text-sm text-slate-600" aria-live="polite">
-            <span className="font-semibold text-slate-900">{results.length}</span>{" "}
-            {results.length === 1 ? "vacancy" : "vacancies"}
-            {hasActiveFilters(filters) ? (results.length === 1 ? " matches your filters" : " match your filters") : ""}
-          </p>
-
-          {results.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-              <p className="font-medium text-slate-900">No vacancies match these filters.</p>
-              <p className="mt-1 text-sm text-slate-500">Try removing a filter or using a broader keyword.</p>
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+        <div className="min-w-0 space-y-6">
+          <BestOpportunities jobs={best} />
+          <Card>
+            <CardHeader title="Career insights" description={`Based on the ${insights.basis} vacancies that best fit your profile, not on the whole market`} />
+            <div className="grid gap-6 p-5 md:grid-cols-2">
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Most requested skills</h3>
+                {insights.inDemand.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">Not enough vacancy detail yet.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {insights.inDemand.map((s) => (
+                      <li key={s.name} className="flex items-center justify-between gap-2">
+                        <span className="text-slate-700">{s.name}</span>
+                        <span className="flex items-center gap-2 text-xs text-slate-500">
+                          {plural(s.count, "job")} {s.youHave ? <Badge tone="good">You have it</Badge> : <Badge>Not in CV</Badge>}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Most common gaps</h3>
+                {insights.missing.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">No recurring gaps found.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {insights.missing.map((m) => (
+                      <li key={m.name} className="flex items-center justify-between gap-2">
+                        <span className="text-slate-700">{m.name}</span>
+                        <span className="text-xs text-slate-500">
+                          {plural(m.count, "job")}{m.required ? ` · required in ${m.required}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Where your matches are</h3>
+                {insights.countries.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">Most matching jobs are remote with no fixed country.</p>
+                ) : (
+                  <ul className="mt-2 space-y-1.5 text-sm">
+                    {insights.countries.map((c) => (
+                      <li key={c.code} className="flex items-center justify-between gap-2">
+                        <Link href={`/jobs?country=${c.code}`} className="text-slate-700 hover:underline">
+                          {c.name}
+                        </Link>
+                        <span className="text-xs text-slate-500">
+                          {plural(c.count, "job")} · best {c.best}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Salary benchmarks</h3>
+                {insights.salaries.length === 0 ? (
+                  <p className="mt-2 text-sm text-slate-500">
+                    Not enough published salaries among your matches to give a reliable figure (we need at least 3 in one currency).
+                  </p>
+                ) : (
+                  <>
+                    <ul className="mt-2 space-y-1.5 text-sm">
+                      {insights.salaries.map((s) => (
+                        <li key={s.currency} className="flex items-center justify-between gap-2">
+                          <span className="text-slate-700">
+                            {s.currency} {fmt(s.median)} <span className="text-xs text-slate-500">median / year</span>
+                          </span>
+                          <span className="text-xs text-slate-500">
+                            {fmt(s.low)}–{fmt(s.high)} · {plural(s.count, "job")}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[11px] text-slate-400">From salaries published by employers in these adverts. A small sample, not verified market data.</p>
+                  </>
+                )}
+              </div>
             </div>
-          ) : (
-            <ul className="space-y-4">
-              {results.map((job) => (
-                <li key={job.id}>
-                  <JobCard job={job} now={now} />
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {liveSources.length > 0 && (
-            <p className="mt-8 text-xs text-slate-400">
-              Jobs provided by{" "}
-              {liveSources.map((s, i) => (
-                <span key={s.id}>
-                  {i > 0 && ", "}
-                  {s.homepage ? (
-                    <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="underline hover:text-slate-600">
-                      {s.name}
-                    </a>
-                  ) : (
-                    s.name
-                  )}
-                </span>
-              ))}
-              . Listings are refreshed about once an hour
-              {catalogue.lastUpdated ? ` (last update: ${formatAgo(catalogue.lastUpdated, now)})` : ""}; always check the
-              original listing before applying.
-            </p>
-          )}
-        </section>
+            {insights.tips.length > 0 && (
+              <div className="border-t border-slate-100 p-5">
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-500">Suggested improvements to your master CV</h3>
+                <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-slate-700">
+                  {insights.tips.map((t, i) => (
+                    <li key={i}>{t.text}</li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs text-slate-500">
+                  <Link href="/profile" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                    Update your profile
+                  </Link>{" "}
+                  or{" "}
+                  <Link href="/resume" className="font-medium text-indigo-600 hover:underline dark:text-indigo-400">
+                    open Resume Studio
+                  </Link>
+                  .
+                </p>
+              </div>
+            )}
+          </Card>
+        </div>
+        <div className="space-y-6">
+          <PipelineChart />
+          <RecentActivity newJobs={newest} now={now.toISOString()} />
+        </div>
       </div>
     </div>
   );

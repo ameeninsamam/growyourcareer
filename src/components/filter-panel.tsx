@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { JobFilters } from "@/lib/jobs/filters";
+import { SORT_LABELS, type JobFilters } from "@/lib/jobs/filters";
 import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS, countryName } from "@/lib/jobs/labels";
 
 /**
@@ -15,14 +15,19 @@ export function FilterPanel({
   countries: string[];
   industries: string[];
 }) {
-  const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
+  const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-surface px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20";
   const label = "block text-xs font-medium uppercase tracking-wide text-slate-500";
 
   return (
-    <form method="get" action="/" className="space-y-4" role="search" aria-label="Filter jobs">
+    <form method="get" action="/jobs" className="space-y-4" role="search" aria-label="Filter jobs">
       <div>
         <label htmlFor="q" className={label}>Keywords</label>
         <input id="q" name="q" type="search" defaultValue={filters.q} placeholder="e.g. internal audit, SQL" className={field} />
+      </div>
+
+      <div>
+        <label htmlFor="company" className={label}>Company</label>
+        <input id="company" name="company" type="search" defaultValue={filters.company} placeholder="Any company" className={field} />
       </div>
 
       <div>
@@ -75,6 +80,25 @@ export function FilterPanel({
         </select>
       </div>
 
+      <div>
+        <label htmlFor="posted" className={label}>Date posted</label>
+        <select id="posted" name="posted" defaultValue={String(filters.postedWithin)} className={field}>
+          <option value="0">Any time</option>
+          <option value="1">Last 24 hours</option>
+          <option value="3">Last 3 days</option>
+          <option value="7">Last 7 days</option>
+          <option value="30">Last 30 days</option>
+        </select>
+      </div>
+
+      <label className="flex items-center gap-2 text-sm text-slate-700">
+        <input type="checkbox" name="visa" value="1" defaultChecked={filters.visa} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
+        <span>
+          Mentions visa sponsorship
+          <span className="block text-[11px] text-slate-400">Only adverts that say sponsorship is available</span>
+        </span>
+      </label>
+
       <label className="flex items-center gap-2 text-sm text-slate-700">
         <input type="checkbox" name="salary" value="1" defaultChecked={filters.salaryOnly} className="h-4 w-4 rounded border-slate-300 text-indigo-600" />
         Only jobs that show a salary
@@ -83,8 +107,9 @@ export function FilterPanel({
       <div>
         <label htmlFor="sort" className={label}>Sort by</label>
         <select id="sort" name="sort" defaultValue={filters.sort} className={field}>
-          <option value="newest">Newest first</option>
-          <option value="closing_soon">Closing soon</option>
+          {Object.entries(SORT_LABELS).map(([v, l]) => (
+            <option key={v} value={v}>{l}</option>
+          ))}
         </select>
       </div>
 
@@ -92,7 +117,7 @@ export function FilterPanel({
         <button type="submit" className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
           Apply filters
         </button>
-        <Link href="/" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
+        <Link href="/jobs" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">
           Clear
         </Link>
       </div>

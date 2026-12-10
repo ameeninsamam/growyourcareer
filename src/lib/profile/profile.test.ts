@@ -45,6 +45,10 @@ describe("parseProfileForm", () => {
         remotePreference: "hybrid",
         education: "BSc Accounting, Qatar University",
         certifications: "CIA\nCPA",
+        seniority: "manager",
+        salaryExpectation: "25,000",
+        salaryCurrency: "qar",
+        salaryPeriod: "month",
       }),
     );
     expect(r.ok).toBe(true);
@@ -61,7 +65,28 @@ describe("parseProfileForm", () => {
       remotePreference: "hybrid",
       education: ["BSc Accounting, Qatar University"],
       certifications: ["CIA", "CPA"],
+      industries: [],
+      seniority: "manager",
+      salaryExpectation: 25000,
+      salaryCurrency: "QAR",
+      salaryPeriod: "month",
     });
+  });
+
+  it("reads industries and rejects unknown ones", () => {
+    const f = form({});
+    f.append("industries", "finance");
+    f.append("industries", "made-up");
+    const r = parseProfileForm(f);
+    expect(r.profile.industries).toEqual(["finance"]);
+  });
+
+  it("needs a currency when a salary is given", () => {
+    const r = parseProfileForm(form({ salaryExpectation: "abc" }));
+    expect(r.ok).toBe(false);
+    const r2 = parseProfileForm(form({ salaryExpectation: "5000" }));
+    expect(r2.ok).toBe(false);
+    if (!r2.ok) expect(r2.errors.salaryCurrency).toBeDefined();
   });
 
   it("accepts an empty form", () => {

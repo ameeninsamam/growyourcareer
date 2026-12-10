@@ -122,11 +122,11 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 | **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; confirmed live on Vercel |
 | **3 ✅** | Supabase database, hourly refresh, import log, Row Level Security, cleanup | jobs stored; the same job from two sources shown once | done; confirmed live (100 jobs stored) |
 | **4 ✅** (AI part later) | Sign-up/login, CV upload (private storage), profile the user verifies, data download and deletion. AI extraction is added once the Claude API key is set up. | user uploads a CV, corrects the profile, can delete everything | sign-in confirmed live; CV upload to confirm |
-| 5 | Explained match scores | each job shows score, matched and missing skills, and reasons | 2 weeks |
-| 6 | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | 3–4 weeks |
-| 7 | Cover letters, application emails, application-question answers | generated from approved profile content only | 1–2 weeks |
+| **5 ✅** (rules) | Explained 100-point match scores, Top Matches, insights | each job shows score, matched and missing skills, and reasons | done (tested locally) |
+| **6 ✅** (rules) | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | done (tested locally); AI rewriting later |
+| **7 ½** | Cover letter and follow-up email drafts (done, with [prompts] for the user); application-question answers | generated from approved profile content only | rest with AI |
 | — | **Private beta with 20–50 real users** | feedback collected and fixed | 2–4 weeks |
-| 8 | Application tracker and interview coach | pipeline board, reminders, mock-interview chat | 3–4 weeks |
+| **8 ½** | Application tracker (done: board, reminders, history, success rates) and interview coach (rule-based questions done; mock interviews with AI later) | pipeline board, reminders, mock-interview chat | AI part later |
 | 9 | Company research and networking drafts (always user-approved) | drafts only, nothing sent automatically | 2–3 weeks |
 | 10 | ~~Recruiter dashboard~~ **On hold by decision (Dec 2026).** Job-seeker product first. | — | — |
 | 11 | Subscriptions, usage limits, billing | Stripe or a regional payment provider | 2–3 weeks |

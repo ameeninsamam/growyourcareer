@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Geist } from "next/font/google";
-import { SiteHeader } from "@/components/site-header";
+import { Suspense } from "react";
+import { THEME_SCRIPT } from "@/components/shell/theme-toggle";
+import { ShellSkeleton, WorkspaceRoot } from "@/components/shell/workspace-root";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -9,19 +11,20 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Grow Your Career — AI career & talent platform",
-  description: "Discover jobs worldwide and prepare stronger applications.",
+  title: "Grow Your Career — your AI job-hunting command centre",
+  description: "Upload your CV once. We find, rank and explain the jobs that fit you, and help you apply.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} h-full antialiased`}>
-      <body className="flex min-h-full flex-col bg-slate-50 text-slate-900">
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400">
-          Grow Your Career · Early preview · We never apply to jobs or contact anyone on your behalf without your approval.
-        </footer>
+    <html lang="en" className={`${geistSans.variable} h-full antialiased`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
+      <body className="min-h-full bg-canvas text-slate-900">
+        <Suspense fallback={<ShellSkeleton />}>
+          <WorkspaceRoot>{children}</WorkspaceRoot>
+        </Suspense>
       </body>
     </html>
   );

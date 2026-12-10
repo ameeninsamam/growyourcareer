@@ -73,7 +73,7 @@ export default async function ProfilePage() {
           </p>
         </div>
         <form action={signOut}>
-          <button className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Sign out</button>
+          <button className="rounded-lg border border-slate-300 bg-surface px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">Sign out</button>
         </form>
       </div>
 
@@ -153,7 +153,7 @@ export default async function ProfilePage() {
               </p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {suggested.map((skill) => (
-                  <label key={skill} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1 text-sm text-slate-700 has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50">
+                  <label key={skill} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-slate-200 bg-surface px-3 py-1 text-sm text-slate-700 has-[:checked]:border-indigo-400 has-[:checked]:bg-indigo-50">
                     <input type="checkbox" name="skill" value={skill} className="h-3.5 w-3.5 rounded border-slate-300" />
                     {skill}
                   </label>
@@ -182,7 +182,7 @@ export default async function ProfilePage() {
 
       {/* --------------------------------------------------------------- data */}
       <Card className="p-5">
-        <h2 className="text-lg font-semibold text-slate-900">Your data</h2>
+        <h2 id="your-data" className="scroll-mt-20 text-lg font-semibold text-slate-900">Your data</h2>
         <div className="mt-3 grid gap-6 sm:grid-cols-2">
           <div>
             <h3 className="text-sm font-medium text-slate-700">Recent activity</h3>

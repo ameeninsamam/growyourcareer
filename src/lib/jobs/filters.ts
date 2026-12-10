@@ -1,5 +1,6 @@
 import type { EmploymentType, Job, RemoteType, Seniority } from "./types";
 import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS } from "./labels";
+import { analyseJob } from "@/lib/matching/requirements";
 
 /**
  * Everything the user can filter by. These come from the page URL
@@ -14,8 +15,21 @@ export interface JobFilters {
   seniority: Seniority | "";
   industry: string;
   salaryOnly: boolean;
-  sort: "newest" | "closing_soon";
+  company: string;
+  /** Only jobs posted in the last N days (0 = any time). */
+  postedWithin: 0 | 1 | 3 | 7 | 30;
+  /** Only adverts that say visa sponsorship is available. */
+  visa: boolean;
+  sort: "match" | "newest" | "closing_soon" | "salary";
+  page: number;
 }
+
+export const SORT_LABELS: Record<JobFilters["sort"], string> = {
+  match: "Best match",
+  newest: "Newest",
+  closing_soon: "Closing soon",
+  salary: "Highest salary",
+};
 
 export const EMPTY_FILTERS: JobFilters = {
   q: "",
@@ -25,7 +39,11 @@ export const EMPTY_FILTERS: JobFilters = {
   seniority: "",
   industry: "",
   salaryOnly: false,
-  sort: "newest",
+  company: "",
+  postedWithin: 0,
+  visa: false,
+  sort: "match",
+  page: 1,
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -51,7 +69,11 @@ export function parseFilters(params: RawParams): JobFilters {
     seniority: oneOf(first(params.seniority), SENIORITY_LABELS),
     industry: first(params.industry).trim().slice(0, 100),
     salaryOnly: first(params.salary) === "1",
-    sort: sort === "closing_soon" ? "closing_soon" : "newest",
+    company: first(params.company).trim().slice(0, 100),
+    postedWithin: ([1, 3, 7, 30] as const).find((d) => String(d) === first(params.posted)) ?? 0,
+    visa: first(params.visa) === "1",
+    sort: sort === "closing_soon" || sort === "newest" || sort === "salary" ? sort : "match",
+    page: Math.min(500, Math.max(1, Number.parseInt(first(params.page), 10) || 1)),
   };
 }
 
@@ -83,13 +105,26 @@ export function filterJobs(jobs: Job[], f: JobFilters, now: Date = new Date()): 
       (!f.employment || job.employmentType === f.employment) &&
       (!f.seniority || job.seniority === f.seniority) &&
       (!f.industry || job.industry === f.industry) &&
-      (!f.salaryOnly || job.salary !== undefined),
+      (!f.salaryOnly || job.salary !== undefined) &&
+      (!f.company || job.company.toLowerCase().includes(f.company.toLowerCase())) &&
+      (!f.postedWithin || now.getTime() - new Date(job.postedAt).getTime() <= f.postedWithin * 86_400_000) &&
+      (!f.visa || analyseJob(job).offersVisaSponsorship),
   );
   return sortJobs(result, f.sort);
 }
 
+/** Yearly salary for sorting (top of the range). Different currencies are not converted. */
+export function annualSalary(job: Job): number {
+  const s = job.salary;
+  const amount = s?.max ?? s?.min;
+  if (!s || amount === undefined) return -1;
+  return s.period === "year" ? amount : s.period === "month" ? amount * 12 : amount * 2080;
+}
+
+/** Sorts by date or salary. Sorting by match score needs the scores, so it happens on the page. */
 export function sortJobs(jobs: Job[], sort: JobFilters["sort"]): Job[] {
   const copy = [...jobs];
+  if (sort === "salary") return copy.sort((a, b) => annualSalary(b) - annualSalary(a));
   if (sort === "closing_soon") {
     // Jobs with a known closing date first (soonest first); unknown dates last.
     const t = (j: Job) => (j.expiresAt ? new Date(j.expiresAt).getTime() : Number.POSITIVE_INFINITY);
@@ -113,6 +148,29 @@ export function hasActiveFilters(f: JobFilters): boolean {
     f.employment !== "" ||
     f.seniority !== "" ||
     f.industry !== "" ||
-    f.salaryOnly
+    f.salaryOnly ||
+    f.company !== "" ||
+    f.postedWithin !== 0 ||
+    f.visa
   );
+}
+
+/** Builds a URL query for these filters (only the ones that are set). */
+export function filtersToQuery(f: JobFilters, overrides: Partial<JobFilters> = {}): string {
+  const v = { ...f, ...overrides };
+  const p = new URLSearchParams();
+  if (v.q) p.set("q", v.q);
+  if (v.country) p.set("country", v.country);
+  if (v.remote) p.set("remote", v.remote);
+  if (v.employment) p.set("employment", v.employment);
+  if (v.seniority) p.set("seniority", v.seniority);
+  if (v.industry) p.set("industry", v.industry);
+  if (v.salaryOnly) p.set("salary", "1");
+  if (v.company) p.set("company", v.company);
+  if (v.postedWithin) p.set("posted", String(v.postedWithin));
+  if (v.visa) p.set("visa", "1");
+  if (v.sort !== "match") p.set("sort", v.sort);
+  if (v.page > 1) p.set("page", String(v.page));
+  const s = p.toString();
+  return s ? `?${s}` : "";
 }

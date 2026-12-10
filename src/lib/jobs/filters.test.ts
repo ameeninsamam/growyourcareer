@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterJobs, isExpired, parseFilters, EMPTY_FILTERS } from "./filters";
+import { filterJobs, filtersToQuery, isExpired, parseFilters, EMPTY_FILTERS } from "./filters";
 import type { Job } from "./types";
 
 const NOW = new Date("2026-06-15T12:00:00Z");
@@ -40,7 +40,7 @@ describe("parseFilters", () => {
     const f = parseFilters({ remote: "moon-base", seniority: "<script>", sort: "random" });
     expect(f.remote).toBe("");
     expect(f.seniority).toBe("");
-    expect(f.sort).toBe("newest");
+    expect(f.sort).toBe("match");
   });
 
   it("uses the first value when a parameter is repeated", () => {
@@ -82,5 +82,27 @@ describe("filterJobs", () => {
 
   it("sorts by closing date when asked", () => {
     expect(filterJobs(jobs, { ...EMPTY_FILTERS, sort: "closing_soon" }, NOW)[0].id).toBe("c");
+  });
+});
+
+describe("new filters", () => {
+  const a = job({ id: "a", company: "Gulf Bank", postedAt: "2026-06-14T12:00:00Z", description: "Visa sponsorship is available." });
+  const b = job({ id: "b", company: "Other Co", postedAt: "2026-05-01T12:00:00Z", description: "Office based.", salary: { max: 9000, currency: "AED", period: "month", isPublishedByEmployer: true } });
+
+  it("filters by company, date posted and visa sponsorship", () => {
+    expect(filterJobs([a, b], { ...EMPTY_FILTERS, company: "gulf" }, NOW).map((j) => j.id)).toEqual(["a"]);
+    expect(filterJobs([a, b], { ...EMPTY_FILTERS, postedWithin: 7 }, NOW).map((j) => j.id)).toEqual(["a"]);
+    expect(filterJobs([a, b], { ...EMPTY_FILTERS, visa: true }, NOW).map((j) => j.id)).toEqual(["a"]);
+  });
+
+  it("sorts by salary with unpublished salaries last", () => {
+    expect(filterJobs([a, b], { ...EMPTY_FILTERS, sort: "salary" }, NOW).map((j) => j.id)).toEqual(["b", "a"]);
+  });
+
+  it("round-trips through the URL", () => {
+    const f = parseFilters({ q: "audit", posted: "3", visa: "1", sort: "salary", page: "2", company: "Bank" });
+    expect(f).toMatchObject({ q: "audit", postedWithin: 3, visa: true, sort: "salary", page: 2, company: "Bank" });
+    expect(parseFilters(Object.fromEntries(new URLSearchParams(filtersToQuery(f))))).toEqual(f);
+    expect(parseFilters({ posted: "5", page: "-4" })).toMatchObject({ postedWithin: 0, page: 1 });
   });
 });

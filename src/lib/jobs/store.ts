@@ -1,5 +1,5 @@
 import "server-only";
-import { cacheLife } from "next/cache";
+import { cacheLife, cacheTag } from "next/cache";
 import { getServerSupabase } from "../db/supabase-server";
 import { JOB_COLUMNS, jobToRow, rowToJob, type JobRow } from "../db/job-rows";
 import type { JobSource } from "./sources/types";
@@ -21,8 +21,11 @@ export type DbReadResult =
   | { ok: true; jobs: Job[]; lastUpdated?: string }
   | { ok: false; error: string };
 
+export const JOBS_CACHE_TAG = "jobs";
+
 export async function readJobsFromDb(): Promise<DbReadResult> {
   "use cache";
+  cacheTag(JOBS_CACHE_TAG);
   const db = getServerSupabase();
   if (!db) {
     cacheLife({ stale: 30, revalidate: 60, expire: 300 });

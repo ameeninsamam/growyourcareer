@@ -17,7 +17,7 @@ function clean(text: string): string {
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[̀-ͯ]/g, "") // remove accents
-    .replace(/\(sample\)/g, "")
+    .replace(/\((sample|demo)\)/g, "")
     .replace(/\./g, "") // "W.L.L." -> "wll", "Ltd." -> "ltd"
     .replace(/[^a-z0-9 ]+/g, " ")
     .replace(/\s+/g, " ")

@@ -26,7 +26,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-001",
     title: "Senior Internal Auditor",
-    company: "Gulf Horizon Holdings (sample)",
+    company: "Gulf Horizon Holdings (DEMO)",
     location: { countryCode: "AE", city: "Dubai" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -43,7 +43,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-002",
     title: "Finance Manager",
-    company: "Pearl Coast Trading (sample)",
+    company: "Pearl Coast Trading (DEMO)",
     location: { countryCode: "QA", city: "Doha" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -60,7 +60,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-003",
     title: "Risk & Compliance Analyst",
-    company: "Northgate Digital Bank (sample)",
+    company: "Northgate Digital Bank (DEMO)",
     location: { countryCode: "GB", city: "London" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -77,7 +77,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-004",
     title: "Data Analyst",
-    company: "Brightline Analytics (sample)",
+    company: "Brightline Analytics (DEMO)",
     location: { countryCode: "US" },
     remoteType: "remote",
     employmentType: "full_time",
@@ -94,7 +94,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-005",
     title: "Head of Internal Audit",
-    company: "Al Noor Infrastructure Group (sample)",
+    company: "Al Noor Infrastructure Group (DEMO)",
     location: { countryCode: "SA", city: "Riyadh" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -110,7 +110,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-006",
     title: "Frontend Developer (React)",
-    company: "Cedar Labs (sample)",
+    company: "Cedar Labs (DEMO)",
     location: { countryCode: "DE", city: "Berlin" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -127,7 +127,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-007",
     title: "HR Business Partner",
-    company: "Oasis Hospitality Group (sample)",
+    company: "Oasis Hospitality Group (DEMO)",
     location: { countryCode: "AE", city: "Abu Dhabi" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -144,7 +144,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-008",
     title: "Junior Accountant",
-    company: "Lotus Business Services (sample)",
+    company: "Lotus Business Services (DEMO)",
     location: { countryCode: "IN", city: "Bengaluru" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -161,7 +161,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-009",
     title: "IT Audit Manager",
-    company: "Straits Assurance Partners (sample)",
+    company: "Straits Assurance Partners (DEMO)",
     location: { countryCode: "SG", city: "Singapore" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -178,7 +178,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-010",
     title: "Customer Success Manager",
-    company: "Tidewater Software (sample)",
+    company: "Tidewater Software (DEMO)",
     location: { countryCode: "GB", city: "Manchester" },
     remoteType: "remote",
     employmentType: "full_time",
@@ -195,7 +195,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-011",
     title: "Procurement Specialist",
-    company: "Desert Rose Energy (sample)",
+    company: "Desert Rose Energy (DEMO)",
     location: { countryCode: "QA", city: "Doha" },
     remoteType: "onsite",
     employmentType: "contract",
@@ -211,7 +211,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-012",
     title: "Chief Financial Officer",
-    company: "Meridian Health Network (sample)",
+    company: "Meridian Health Network (DEMO)",
     location: { countryCode: "AE", city: "Dubai" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -227,7 +227,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-013",
     title: "Marketing Coordinator (Part-time)",
-    company: "Maple & Co Studio (sample)",
+    company: "Maple & Co Studio (DEMO)",
     location: { countryCode: "CA", city: "Toronto" },
     remoteType: "hybrid",
     employmentType: "part_time",
@@ -244,7 +244,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-014",
     title: "Graduate Audit Associate",
-    company: "Harbour Point Accountants (sample)",
+    company: "Harbour Point Accountants (DEMO)",
     location: { countryCode: "AU", city: "Sydney" },
     remoteType: "onsite",
     employmentType: "full_time",
@@ -261,7 +261,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-015",
     title: "Supply Chain Analyst",
-    company: "Falcon Logistics (sample)",
+    company: "Falcon Logistics (DEMO)",
     location: { countryCode: "AE", city: "Dubai" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -277,7 +277,7 @@ const SAMPLE_JOBS: SampleJob[] = [
   {
     sourceJobId: "s-016",
     title: "Senior Financial Analyst",
-    company: "Pearl Coast Trading (sample)",
+    company: "Pearl Coast Trading (DEMO)",
     location: { countryCode: "QA", city: "Doha" },
     remoteType: "hybrid",
     employmentType: "full_time",
@@ -294,7 +294,7 @@ const SAMPLE_JOBS: SampleJob[] = [
 
 export const sampleSource: JobSource = {
   id: "sample",
-  name: "Sample data",
+  name: "DEMO data",
   licence: {
     kind: "sample",
     notes: "Fictional vacancies created for development and testing only.",
@@ -302,14 +302,18 @@ export const sampleSource: JobSource = {
   // Used automatically when no live source returns jobs, or always with SHOW_SAMPLE_JOBS=true.
   isEnabled: () => process.env.SHOW_SAMPLE_JOBS === "true",
   async fetchJobs(): Promise<Job[]> {
-    const now = new Date();
+    return demoJobs(new Date());
+  },
+};
+
+/** The fictional DEMO vacancies, with dates relative to `now`. */
+export function demoJobs(now: Date): Job[] {
     return SAMPLE_JOBS.map(({ postedDaysAgo, expiresInDays, ...job }) => ({
       ...job,
       id: `sample:${job.sourceJobId}`,
       sourceId: "sample",
-      sourceName: "Sample data",
+      sourceName: "DEMO data",
       postedAt: daysFromNow(-postedDaysAgo, now),
       expiresAt: expiresInDays === undefined ? undefined : daysFromNow(expiresInDays, now),
     }));
-  },
-};
+}

@@ -1,5 +1,17 @@
 import { countryCodeFromName, countryName } from "@/lib/jobs/labels";
 import { canonicalSkill } from "@/lib/talent/skills";
+import { isIndustryKey, type IndustryKey } from "@/lib/matching/industries";
+import type { Seniority } from "@/lib/jobs/types";
+
+export type CareerLevel = Exclude<Seniority, "unspecified">;
+export const CAREER_LEVELS: Record<CareerLevel, string> = {
+  entry: "Entry level / graduate",
+  mid: "Mid level",
+  senior: "Senior / specialist",
+  manager: "Manager",
+  director: "Director / head of",
+  executive: "Executive (C-level)",
+};
 
 /** A candidate profile as the app uses it. Everything is typed in or confirmed by the user. */
 export type RemotePreference = "any" | "remote" | "hybrid" | "onsite";
@@ -17,6 +29,11 @@ export type Profile = {
   remotePreference: RemotePreference;
   education: string[];
   certifications: string[];
+  industries: IndustryKey[];
+  seniority: CareerLevel | null;
+  salaryExpectation: number | null;
+  salaryCurrency: string;
+  salaryPeriod: "year" | "month";
 };
 
 export const EMPTY_PROFILE: Profile = {
@@ -32,6 +49,11 @@ export const EMPTY_PROFILE: Profile = {
   remotePreference: "any",
   education: [],
   certifications: [],
+  industries: [],
+  seniority: null,
+  salaryExpectation: null,
+  salaryCurrency: "",
+  salaryPeriod: "month",
 };
 
 export const REMOTE_PREFERENCE_LABELS: Record<RemotePreference, string> = {
@@ -56,6 +78,11 @@ export type ProfileRow = {
   remote_preference: string | null;
   education: string[] | null;
   certifications: string[] | null;
+  industries?: string[] | null;
+  seniority?: string | null;
+  salary_expectation?: number | string | null;
+  salary_currency?: string | null;
+  salary_period?: string | null;
   updated_at?: string;
 };
 
@@ -75,7 +102,16 @@ export function rowToProfile(row: ProfileRow | null | undefined): Profile {
     remotePreference: isRemotePreference(row.remote_preference) ? row.remote_preference : "any",
     education: row.education ?? [],
     certifications: row.certifications ?? [],
+    industries: (row.industries ?? []).filter(isIndustryKey),
+    seniority: isCareerLevel(row.seniority) ? row.seniority : null,
+    salaryExpectation: row.salary_expectation === null || row.salary_expectation === undefined ? null : Number(row.salary_expectation),
+    salaryCurrency: row.salary_currency ?? "",
+    salaryPeriod: row.salary_period === "year" ? "year" : "month",
   };
+}
+
+export function isCareerLevel(v: unknown): v is CareerLevel {
+  return typeof v === "string" && v in CAREER_LEVELS;
 }
 
 export function profileToRow(p: Profile): Omit<ProfileRow, "user_id" | "updated_at"> {
@@ -93,6 +129,11 @@ export function profileToRow(p: Profile): Omit<ProfileRow, "user_id" | "updated_
     remote_preference: p.remotePreference,
     education: p.education,
     certifications: p.certifications,
+    industries: p.industries,
+    seniority: p.seniority,
+    salary_expectation: p.salaryExpectation,
+    salary_currency: p.salaryCurrency || null,
+    salary_period: p.salaryPeriod,
   };
 }
 
@@ -189,6 +230,21 @@ export function parseProfileForm(form: FormData): ParseResult {
   const education = splitList(text(form, "education"), { commas: false, maxItems: 30, maxLength: 300 });
   const certifications = splitList(text(form, "certifications"), { commas: false, maxItems: 50, maxLength: 200 });
 
+  const industries = form.getAll("industries").map(String).filter(isIndustryKey).slice(0, 10);
+  const levelText = text(form, "seniority");
+  const seniority = isCareerLevel(levelText) ? levelText : null;
+
+  const salaryText = text(form, "salaryExpectation").replace(/[,\s]/g, "");
+  let salaryExpectation: number | null = null;
+  if (salaryText) {
+    const n = Number(salaryText);
+    if (!Number.isFinite(n) || n <= 0 || n >= 100_000_000) errors.salaryExpectation = "Enter an amount, e.g. 25000.";
+    else salaryExpectation = Math.round(n);
+  }
+  const salaryCurrency = text(form, "salaryCurrency").trim().toUpperCase();
+  if (salaryExpectation !== null && !/^[A-Z]{3}$/.test(salaryCurrency)) errors.salaryCurrency = "Choose a currency.";
+  const salaryPeriod = text(form, "salaryPeriod") === "year" ? "year" : "month";
+
   const profile: Profile = {
     fullName,
     headline,
@@ -202,6 +258,11 @@ export function parseProfileForm(form: FormData): ParseResult {
     remotePreference,
     education,
     certifications,
+    industries,
+    seniority,
+    salaryExpectation,
+    salaryCurrency: salaryExpectation === null ? "" : salaryCurrency,
+    salaryPeriod,
   };
   return Object.keys(errors).length ? { ok: false, errors, profile } : { ok: true, profile };
 }

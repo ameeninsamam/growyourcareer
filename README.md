@@ -1,6 +1,6 @@
 # Grow Your Career
 
-An AI-powered career platform for job seekers. **Current stage: Phases 1–3 done (job dashboard, real job sources, database storage).** The recruiter side is on hold.
+An AI-powered career platform for job seekers: a personal job-hunting command centre. **Current stage: Phases 1–6 built, and 7–8 partly, using transparent rules (no AI yet).** The recruiter side is on hold. The Claude API is added last.
 
 **Live site:** https://growyourcareer.vercel.app (every upload to GitHub's `main` branch is published there automatically).
 
@@ -8,17 +8,25 @@ See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, ris
 
 ## What works today
 
-- Job dashboard with keyword search and filters for country, work arrangement, experience level, employment type, industry and "salary shown", plus sorting.
-- Summary tiles (open vacancies, countries, remote roles, jobs with salary).
-- Job detail pages showing salary, posting and closing dates, the description and skills.
-- Expired vacancies are automatically hidden.
-- Salaries are shown in their original currency and labelled as *published by employer* or *estimate*.
-- JSON API at `/api/jobs`, which accepts the same filters as the dashboard.
-- A "connector" system so new job sources can be added one file at a time (Phase 2).
-- **Accounts and profiles (Phase 4):** sign in with an emailed link (no password), upload a PDF or Word CV into private storage, see the text we read from it, tick the skills found in it that you genuinely have, fill in your profile, download all your data, or permanently delete everything.
-- A starter skills dictionary (about 170 skills, including finance and audit) that recognises different spellings ("MS Excel" = "Microsoft Excel").
-- An activity log of important actions (sign-in, CV upload, profile saved, data downloaded).
-- 61 automated tests, plus a browser test of the whole account flow (sign-in, upload, profile, security between two users, deletion).
+A multi-page app with a collapsible sidebar, global search, a notification bell, light and dark themes, and phone layouts:
+
+| Page | What it does |
+|---|---|
+| **Overview** | Welcome, last search time, *Run search now*, five key figures, best opportunities, career insights (requested skills, common gaps, countries, salary benchmarks from published salaries only, CV tips), pipeline chart, recent activity |
+| **Discover Jobs** | Search and filters (country, work arrangement, level, type, industry, company, date posted, visa sponsorship when the advert says so, salary shown), sorting, pages, saved searches |
+| **Top Matches** | All jobs ranked by a transparent 100-point match (experience 25, skills 20, responsibilities 20, industry 15, seniority 10, preferences 10). Views: highest, worth prioritising, new, closing soon, recent. List or cards. Each row opens the full explanation |
+| **My Applications** | Board with 9 stages (drag and drop, or a menu on each card), details panel (dates, contact, CV version sent, cover letter, notes, status history), follow-up reminders and an editable follow-up email draft, success-rate figures, and adding jobs found elsewhere by hand |
+| **Resume Studio** | Tailored CV versions per job. Every suggestion shows original, proposed, reason and job requirement, with Approve, Reject or Edit. Only approved changes reach the final CV. Side-by-side view, missing keywords (you confirm each one in your own words), ATS readability checklist, cover letter draft, DOCX and PDF download, version history |
+| **Career Assistant** | Answers common questions (what to prioritise, why a score, missing skills, countries, salary, interview prep, comparing two jobs) from your own data, and lists the evidence it used |
+| **Job Sources** | Which sources are connected, planned, or not available without permission (LinkedIn, Indeed and others) |
+| **Profile & Preferences** | CV upload, skills you confirm, career level, industries, salary expectation, data download and deletion |
+| **Settings** | Theme, automation status, job alerts (pause, minimum score, countries, salary filter, follow-up reminders) |
+
+**DEMO workspace:** visitors who aren't signed in see a fictional candidate with clearly labelled DEMO vacancies, applications and a tailored CV, so every feature can be tried. Their changes stay in their own browser.
+
+**Never automatic:** nothing is applied for, sent or shared without the user. Scores are estimates, not predictions of being hired. Tailoring only rewrites, reorders or summarises what is already in the CV, and it never invents skills, employers, dates or results.
+
+**Tests:** 103 automated tests, plus a 51-step browser test of the demo and signed-in flows (including checks that other users can't read your data).
 
 ## Job sources (Phase 2)
 
@@ -58,6 +66,13 @@ To switch on Adzuna:
 1. Register at https://developer.adzuna.com/ (free).
 2. Put your App ID and App Key into `.env.local`.
 3. Restart `npm run dev`.
+
+## Workspace setup (Phases 5–8)
+
+One more database script is needed for saved jobs, applications, CV versions and settings:
+Supabase → **SQL Editor** → **New query** → paste all of `supabase/migrations/0003_workspace.sql` → **Run**. Until then, signed-in users see a yellow "one setup step left" notice.
+
+A daily scheduled search runs at about 04:17 UTC (`vercel.json`, Vercel's free cron). Optional: add a `CRON_SECRET` environment variable in Vercel so only Vercel's scheduler can trigger it.
 
 ## Accounts and CVs (Phase 4)
 
@@ -114,32 +129,27 @@ Builds the production version. If this succeeds, the app is ready to deploy.
 ```
 src/
   app/                      ← pages (each folder = a web address)
-    page.tsx                ← the dashboard at "/"
-    jobs/[id]/page.tsx      ← one job's detail page at "/jobs/<id>"
-    api/jobs/route.ts       ← JSON API at "/api/jobs"
-    layout.tsx              ← header and footer shared by every page
-    loading.tsx, not-found.tsx
-  components/               ← reusable pieces of UI (job card, filters, badges)
+    page.tsx                ← Overview at "/"
+    jobs/, matches/         ← Discover Jobs, job detail, Top Matches
+    applications/           ← My Applications board
+    resume/                 ← Resume Studio
+    assistant/, sources/, settings/, profile/, login/
+    actions/                ← server actions: save marks, applications, CV versions, alerts, tailoring, assistant
+    api/                    ← /api/jobs, /api/status, /api/cron/refresh (daily search)
+  components/
+    shell/                  ← sidebar, top bar, notifications, theme
+    ui.tsx                  ← buttons, cards, badges, score pill (the design system)
+    workspace/provider.tsx  ← the user's saved jobs, applications, CV versions and alerts (shared by all pages)
+    overview/, jobs/, applications/, resume/, assistant/, settings/
   lib/
-    format.ts               ← how salaries and dates are displayed
-    db/
-      supabase-server.ts    ← server-only database connection (uses the secret key)
-      job-rows.ts           ← converts jobs to/from database rows (+ job-rows.test.ts)
-    jobs/
-      types.ts              ← THE data model for a job (read this first)
-      filters.ts            ← search, filter and sort logic (+ filters.test.ts)
-      service.ts            ← collects jobs (database first, sources as fallback)
-      store.ts              ← reads/saves jobs in the database, hourly refresh
-      labels.ts             ← human-readable names for codes
-      dedupe.ts             ← duplicate detection (+ dedupe.test.ts)
-      sources/
-        types.ts            ← the rules every job source must follow
-        normalise.ts        ← cleans outside data (HTML, links, dates)
-        jobicy-source.ts    ← Jobicy connector
-        adzuna-source.ts    ← Adzuna connector
-        sample-source.ts    ← the fictional sample jobs
-        index.ts            ← list of active sources
-supabase/migrations/        ← database setup scripts (paste into Supabase SQL Editor)
+    jobs/                   ← job model, sources, filters, duplicates, database store
+    matching/               ← the 100-point matching engine (+ score.test.ts)
+    resume/                 ← CV sections, tailoring rules, ATS checklist, cover letter, DOCX/PDF export (+ tests)
+    insights/, assistant/   ← career insights and the rule-based assistant (+ tests)
+    workspace/              ← demo data, workspace types, server loading
+    talent/skills.ts        ← skills dictionary
+    profile/, cv/, auth/, db/
+supabase/migrations/        ← database setup scripts (paste into Supabase SQL Editor, in order)
 docs/STRATEGY.md            ← business and technical plan
 ```
 
@@ -151,8 +161,10 @@ docs/STRATEGY.md            ← business and technical plan
 - On the very first visit after setup, jobs are fetched directly while the database fills; from the next visit they come from the database.
 - Search and filtering still happen in the app over up to 3,000 stored jobs. This is fine for now; it moves into the database when the job count grows.
 - A missing or expired job page shows "Page not found", but the server still returns HTTP status 200 instead of 404 (a side-effect of page streaming). Search engines will need this fixed before public launch.
-- On phones, the filter panel appears above the results. A collapsible filter panel is a later polish item.
-- The "Resume Studio" and "Applications" menu items are greyed out until their phases.
+- Tailoring, insights and the assistant use transparent rules for now. They're useful but simpler than AI. Mock interviews with feedback, voice practice and richer rewriting come with the Claude API.
+- PDF downloads use a standard font that can't show Arabic script (those characters appear as "?", and the app warns you). The DOCX download handles them.
+- Job alerts appear in the app only. Email alerts need an email service.
+- In the DEMO workspace, changes are kept only in that browser.
 - Sign-in links must be opened in the same browser that requested them.
 - Scanned (image-only) PDF CVs can't be read yet; the app says so and asks for a Word or text-based PDF.
 - Skill suggestions only find skills in the dictionary, and two-column CV layouts may be read in a jumbled order (you can see the text we read).
