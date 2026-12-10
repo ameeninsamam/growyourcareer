@@ -92,7 +92,7 @@ export const CURRENCY_BY_COUNTRY: Record<string, string> = {
 /** Fetch JSON with a timeout so one slow source can never freeze the dashboard. */
 export async function fetchJson(url: string, timeoutMs = 10_000): Promise<unknown> {
   const res = await fetch(url, {
-    headers: { Accept: "application/json", "User-Agent": "CareerPilot/0.1 (job aggregation)" },
+    headers: { Accept: "application/json", "User-Agent": "GrowYourCareer/0.1 (job aggregation)" },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);

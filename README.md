@@ -1,4 +1,4 @@
-# CareerPilot
+# Grow Your Career
 
 An AI-powered career platform for job seekers. **Current stage: Phases 1–3 done (job dashboard, real job sources, database storage).** The recruiter side is on hold.
 

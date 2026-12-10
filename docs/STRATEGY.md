@@ -1,6 +1,6 @@
-# CareerPilot — Strategy, MVP and Roadmap
+# Grow Your Career — Strategy, MVP and Roadmap
 
-*Working name: "CareerPilot". Change it whenever you like; it appears only in the header and page title.*
+*Product name: "Grow Your Career" (chosen Dec 2026). It appears in the header and page title.
 *Prepared December 2026. Prices change. Check each provider's pricing page before you commit money.*
 
 ---

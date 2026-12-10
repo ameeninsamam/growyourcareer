@@ -9,7 +9,7 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "CareerPilot — AI career & talent platform",
+  title: "Grow Your Career — AI career & talent platform",
   description: "Discover jobs worldwide and prepare stronger applications.",
 };
 
@@ -20,7 +20,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <SiteHeader />
         <main className="flex-1">{children}</main>
         <footer className="border-t border-slate-200 bg-white py-6 text-center text-xs text-slate-400">
-          CareerPilot · Early preview · We never apply to jobs or contact anyone on your behalf without your approval.
+          Grow Your Career · Early preview · We never apply to jobs or contact anyone on your behalf without your approval.
         </footer>
       </body>
     </html>
