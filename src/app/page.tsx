@@ -15,6 +15,8 @@ export default async function JobsDashboard({
   const params = await searchParams;
   const filters = parseFilters(params);
   const accountDeleted = params.deleted === "1";
+  // Supabase sends people here with ?error_code=... when a sign-in link has expired or was already used.
+  const signInFailed = typeof params.error_code === "string" || params.error === "access_denied";
   await io(); // tells Next.js the time below must be read fresh for every visitor
   const now = new Date();
   const catalogue = await getJobCatalogue(now);
@@ -33,6 +35,16 @@ export default async function JobsDashboard({
         <p className="mt-1 text-sm text-slate-600">Search open vacancies across countries, industries and experience levels.</p>
       </div>
 
+      {signInFailed && (
+        <div role="alert" className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <strong>That sign-in link didn&apos;t work.</strong> Links work once, expire after an hour, and stop working
+          when a newer one is requested.{" "}
+          <a href="/login" className="font-medium underline">
+            Request a new sign-in link
+          </a>
+          .
+        </div>
+      )}
       {accountDeleted && (
         <div role="status" className="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           Your account, profile and CV files have been permanently deleted.
