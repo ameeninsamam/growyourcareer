@@ -120,7 +120,7 @@ Times assume around 10 hours a week of AI-assisted work by a beginner.
 |---|---|---|---|
 | **1 ✅** | Job dashboard (search, filters, details, API, tests) | builds, tests pass, works in a browser | done |
 | **2 ✅** | Licensed job sources: Jobicy (live, free) and Adzuna (needs free key) | real vacancies on the dashboard, attribution shown | done; live fetch to be confirmed on your computer |
-| 3 | Supabase database and scheduled import. *Duplicate and expiry detection are already done in code.* | jobs stored; the same job from two sources shown once | 1–2 weeks |
+| **3 ✅** | Supabase database, hourly refresh, import log, Row Level Security, cleanup | jobs stored; the same job from two sources shown once | done; live database to be confirmed after setup |
 | 4 | Sign-up/login, CV upload (private storage), AI extraction, profile the user verifies | user uploads a CV, corrects the profile, can delete everything | 2–3 weeks |
 | 5 | Explained match scores | each job shows score, matched and missing skills, and reasons | 2 weeks |
 | 6 | **Resume Studio** with approval workflow, versions, DOCX/PDF export | tailored resume containing only approved changes | 3–4 weeks |

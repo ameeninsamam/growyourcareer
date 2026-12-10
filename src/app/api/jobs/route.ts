@@ -15,6 +15,8 @@ export async function GET(request: Request) {
 
   return Response.json({
     count: jobs.length,
+    storage: catalogue.storage,
+    lastUpdated: catalogue.lastUpdated ?? null,
     filters,
     sources: catalogue.sources,
     jobs,

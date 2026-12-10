@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Job } from "@/lib/jobs/types";
 import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS, formatPlace } from "@/lib/jobs/labels";
-import { formatClosing, formatPosted, formatSalary } from "@/lib/format";
+import { formatClosing, formatPosted, formatSalary, previewText } from "@/lib/format";
 import { Badge, Card } from "./ui";
 
 export function JobCard({ job, now }: { job: Job; now: Date }) {
@@ -33,7 +33,7 @@ export function JobCard({ job, now }: { job: Job; now: Date }) {
         {closing && <Badge tone={closingSoon ? "warn" : "neutral"}>{closing}</Badge>}
       </div>
 
-      <p className="mt-3 line-clamp-2 text-sm text-slate-600">{job.description}</p>
+      <p className="mt-3 line-clamp-2 text-sm text-slate-600">{previewText(job.description)}</p>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <p className="text-sm font-medium text-slate-800">

@@ -1,4 +1,7 @@
 import { cacheLife } from "next/cache";
+import { after } from "next/server";
+import { isDatabaseConfigured } from "../db/supabase-server";
+import { readJobsFromDb, refreshStaleSources } from "./store";
 import { LIVE_SOURCES, SAMPLE_SOURCE } from "./sources";
 import type { JobSource } from "./sources/types";
 import { isExpired } from "./filters";
@@ -23,6 +26,30 @@ export interface JobCatalogue {
   sources: SourceStatus[];
   /** "live" = real jobs; "sample" = sample jobs by choice; "fallback" = sample jobs because live sources failed. */
   mode: "live" | "sample" | "fallback";
+  /** Where the jobs came from this time: our database (Phase 3) or fetched directly from the sources. */
+  storage: "database" | "direct";
+  /** When the newest job was last confirmed by its source (database mode only). */
+  lastUpdated?: string;
+}
+
+/**
+ * Ask the database to refresh any source that is due, after the page has been sent.
+ * Each server instance checks at most every 5 minutes; the database itself
+ * makes sure each source is fetched at most once an hour.
+ */
+let lastRefreshCheck = 0;
+function scheduleRefresh(sources: JobSource[]) {
+  if (Date.now() - lastRefreshCheck < 5 * 60_000) return;
+  lastRefreshCheck = Date.now();
+  after(async () => {
+    try {
+      const results = await refreshStaleSources(sources);
+      const done = results.filter((r) => r.status !== "skipped");
+      if (done.length) console.log("[jobs] refresh:", JSON.stringify(done));
+    } catch (err) {
+      console.error("[jobs] refresh crashed:", err);
+    }
+  });
 }
 
 type FetchResult = { ok: true; jobs: Job[] } | { ok: false; error: string };
@@ -64,6 +91,32 @@ function status(source: JobSource, r: FetchResult): SourceStatus {
 
 export async function getJobCatalogue(now: Date = new Date()): Promise<JobCatalogue> {
   const enabled = LIVE_SOURCES.filter((s) => s.isEnabled());
+
+  // Phase 3: read from our database when it is set up and has jobs.
+  if (isDatabaseConfigured() && !SAMPLE_SOURCE.isEnabled()) {
+    scheduleRefresh(enabled);
+    const stored = await readJobsFromDb();
+    if (stored.ok && stored.jobs.length > 0) {
+      const open = stored.jobs.filter((j) => !isExpired(j, now));
+      const { jobs, duplicatesRemoved } = dedupeJobs(open);
+      const counts = new Map<string, number>();
+      for (const j of stored.jobs) counts.set(j.sourceId, (counts.get(j.sourceId) ?? 0) + 1);
+      const sources: SourceStatus[] = enabled
+        .filter((s) => counts.has(s.id))
+        .map((s) => ({ id: s.id, name: s.name, homepage: s.homepage, kind: s.licence.kind, ok: true, jobCount: counts.get(s.id)! }));
+      return {
+        jobs,
+        expiredCount: stored.jobs.length - open.length,
+        duplicatesRemoved,
+        sources,
+        mode: "live",
+        storage: "database",
+        lastUpdated: stored.lastUpdated,
+      };
+    }
+    // Empty (first run) or unreachable: carry on and fetch directly, so visitors still see jobs.
+  }
+
   const results = await Promise.all(enabled.map((s) => fetchSourceCached(s.id)));
 
   const all: Job[] = [];
@@ -86,7 +139,7 @@ export async function getJobCatalogue(now: Date = new Date()): Promise<JobCatalo
 
   const open = all.filter((j) => !isExpired(j, now));
   const { jobs, duplicatesRemoved } = dedupeJobs(open);
-  return { jobs, expiredCount: all.length - open.length, duplicatesRemoved, sources, mode };
+  return { jobs, expiredCount: all.length - open.length, duplicatesRemoved, sources, mode, storage: "direct" };
 }
 
 export async function getJobById(id: string, now: Date = new Date()): Promise<Job | undefined> {

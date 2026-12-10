@@ -1,6 +1,8 @@
 # CareerPilot
 
-An AI-powered career platform for job seekers. **Current stage: Phases 1–2 done (job dashboard plus real job sources). Duplicate and expiry detection from Phase 3 are also done.** The recruiter side is on hold.
+An AI-powered career platform for job seekers. **Current stage: Phases 1–3 done (job dashboard, real job sources, database storage).** The recruiter side is on hold.
+
+**Live site:** https://growyourcareer.vercel.app (every upload to GitHub's `main` branch is published there automatically).
 
 See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, risks, costs and full roadmap.
 
@@ -13,7 +15,7 @@ See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, ris
 - Salaries are shown in their original currency and labelled as *published by employer* or *estimate*.
 - JSON API at `/api/jobs`, which accepts the same filters as the dashboard.
 - A "connector" system so new job sources can be added one file at a time (Phase 2).
-- 26 automated tests: search and filters, both connectors (using example API responses), duplicate detection, and safety checks.
+- 32 automated tests: search and filters, both connectors (using example API responses), duplicate detection, database conversion, and safety checks.
 
 ## Job sources (Phase 2)
 
@@ -28,6 +30,22 @@ See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, ris
 - **Duplicates** (the same job on several sources, even with "(m/f/d)" or "Ltd." differences) are merged into one, with "also listed on" links.
 - **Expired** jobs are hidden.
 - Job text from outside sources is cleaned: HTML becomes plain text, and dangerous links are rejected.
+
+## Database (Phase 3)
+
+Jobs are stored in Supabase (PostgreSQL):
+- The first visitor after an hour triggers a background refresh. The database makes sure each source is fetched **at most once an hour**, even if many people visit at once.
+- Every import is logged in `job_import_runs` (an audit trail).
+- **Row Level Security:** the public can only *read open jobs*. Writing, the import log and the import functions are server-only.
+- Old jobs are cleaned up automatically: 30 days after closing, or 45 days after a source last listed them.
+- If the database isn't configured, is empty, or is unreachable, the app fetches directly from the sources, so the site keeps working.
+
+**Setting up the database** (one time): open the Supabase dashboard → **SQL Editor** → **New query**, paste the whole of `supabase/migrations/0001_jobs.sql`, and click **Run**. Then add these two settings in Vercel (Project → Settings → Environment Variables) and redeploy:
+
+| Name | Where to find it in Supabase | Secret? |
+|---|---|---|
+| `SUPABASE_URL` | Project Settings → Data API → Project URL | No |
+| `SUPABASE_SECRET_KEY` | Project Settings → API Keys → Secret keys | **Yes: server only, never share** |
 
 ### Settings (`.env.local`)
 Copy `.env.example` to a new file named `.env.local` and fill in what you need. `.env.local` holds secrets and is never uploaded to GitHub.
@@ -86,10 +104,14 @@ src/
   components/               ← reusable pieces of UI (job card, filters, badges)
   lib/
     format.ts               ← how salaries and dates are displayed
+    db/
+      supabase-server.ts    ← server-only database connection (uses the secret key)
+      job-rows.ts           ← converts jobs to/from database rows (+ job-rows.test.ts)
     jobs/
       types.ts              ← THE data model for a job (read this first)
       filters.ts            ← search, filter and sort logic (+ filters.test.ts)
-      service.ts            ← collects jobs from all sources
+      service.ts            ← collects jobs (database first, sources as fallback)
+      store.ts              ← reads/saves jobs in the database, hourly refresh
       labels.ts             ← human-readable names for codes
       dedupe.ts             ← duplicate detection (+ dedupe.test.ts)
       sources/
@@ -99,6 +121,7 @@ src/
         adzuna-source.ts    ← Adzuna connector
         sample-source.ts    ← the fictional sample jobs
         index.ts            ← list of active sources
+supabase/migrations/        ← database setup scripts (paste into Supabase SQL Editor)
 docs/STRATEGY.md            ← business and technical plan
 ```
 
@@ -107,7 +130,9 @@ docs/STRATEGY.md            ← business and technical plan
 - **Live fetching has not yet been seen working against the real Jobicy and Adzuna servers.** The cloud workspace where this was built blocks those sites, so the connectors were tested with example responses in each API's documented format and a local mock server. The first time you run it on your computer, check that real jobs appear. If they don't, the dashboard shows a warning naming the source.
 - The Adzuna connector was written from Adzuna's documented response format and has not yet been checked against a live response.
 - No Gulf-specific job source yet (free options are scarce). This is a priority to solve.
-- Jobs are cached in server memory, not yet in a database (Phase 3).
+- The database code was tested here against PostgreSQL 17 and PostgREST (the same software Supabase uses) with Supabase's standard roles, not against your actual Supabase project. Confirm on the live site after setup: `/api/jobs` should show `"storage":"database"`.
+- On the very first visit after setup, jobs are fetched directly while the database fills; from the next visit they come from the database.
+- Search and filtering still happen in the app over up to 3,000 stored jobs. This is fine for now; it moves into the database when the job count grows.
 - A missing or expired job page shows "Page not found", but the server still returns HTTP status 200 instead of 404 (a side-effect of page streaming). Search engines will need this fixed before public launch.
 - On phones, the filter panel appears above the results. A collapsible filter panel is a later polish item.
 - The "My profile", "Resume Studio" and "Applications" menu items are greyed out until their phases.

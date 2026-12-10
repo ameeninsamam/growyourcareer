@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { FilterPanel } from "@/components/filter-panel";
 import { JobCard } from "@/components/job-card";
 import { StatTile } from "@/components/ui";
+import { formatAgo } from "@/lib/format";
 import { filterJobs, getFacets, hasActiveFilters, parseFilters } from "@/lib/jobs/filters";
 import { getJobCatalogue } from "@/lib/jobs/service";
 
@@ -103,7 +104,9 @@ export default async function JobsDashboard({
                   )}
                 </span>
               ))}
-              . Listings are refreshed about once an hour; always check the original listing before applying.
+              . Listings are refreshed about once an hour
+              {catalogue.lastUpdated ? ` (last update: ${formatAgo(catalogue.lastUpdated, now)})` : ""}; always check the
+              original listing before applying.
             </p>
           )}
         </section>

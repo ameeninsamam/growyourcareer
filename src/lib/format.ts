@@ -52,3 +52,27 @@ export function formatClosing(iso: string | undefined, now: Date = new Date()): 
 export function formatDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 }
+
+/** "just now", "12 minutes ago", "3 hours ago", "2 days ago". */
+export function formatAgo(iso: string, now: Date = new Date()): string {
+  const minutes = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 60_000));
+  if (minutes < 1) return "just now";
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"} ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? "" : "s"} ago`;
+  const days = Math.floor(hours / 24);
+  return `${days} day${days === 1 ? "" : "s"} ago`;
+}
+
+/**
+ * One-paragraph preview for job cards. Line breaks become sentence breaks, so
+ * a heading such as "About Teleport" does not run into the next sentence.
+ */
+export function previewText(description: string): string {
+  return description
+    .split(/\n+/)
+    .map((line) => line.replace(/^•\s*/, "").trim())
+    .filter(Boolean)
+    .map((line) => (/[.!?:;,]$/.test(line) ? line : `${line}.`))
+    .join(" ");
+}
