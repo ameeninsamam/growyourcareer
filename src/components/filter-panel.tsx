@@ -19,7 +19,8 @@ export function FilterPanel({
   const label = "block text-xs font-medium uppercase tracking-wide text-slate-500";
 
   return (
-    <form method="get" action="/jobs" className="space-y-4" role="search" aria-label="Filter jobs">
+    <form method="get" action="/jobs" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" role="search" aria-label="Filter jobs">
+      {filters.fit !== "strong" && <input type="hidden" name="fit" value={filters.fit} />}
       <div>
         <label htmlFor="q" className={label}>Keywords</label>
         <input id="q" name="q" type="search" defaultValue={filters.q} placeholder="e.g. internal audit, SQL" className={field} />
@@ -113,8 +114,8 @@ export function FilterPanel({
         </select>
       </div>
 
-      <div className="flex gap-2 pt-2">
-        <button type="submit" className="flex-1 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
+      <div className="flex items-end gap-2 sm:col-span-2 lg:col-span-4">
+        <button type="submit" className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
           Apply filters
         </button>
         <Link href="/jobs" className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">

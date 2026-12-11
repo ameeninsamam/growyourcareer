@@ -15,6 +15,8 @@ export type JobSnapshot = {
   applyUrl: string;
   salaryText?: string;
   postedAt: string;
+  /** Closing date, when the advert gives one. Used for deadline reminders. */
+  closesAt?: string;
   score?: number;
   band?: MatchBand;
   isDemo?: boolean;

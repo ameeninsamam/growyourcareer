@@ -90,7 +90,7 @@ export function SettingsForm({ lastSearched, dbConnected }: { lastSearched: stri
             checked={form.excludeBelowSalary}
             onChange={(v) => setForm({ ...form, excludeBelowSalary: v })}
           />
-          <Toggle label="Follow-up reminders" description="Remind me when a follow-up date in My Applications is due." checked={form.followUpReminders} onChange={(v) => setForm({ ...form, followUpReminders: v })} />
+          <Toggle label="Follow-up reminders" description="Remind me when a follow-up date in Applications is due." checked={form.followUpReminders} onChange={(v) => setForm({ ...form, followUpReminders: v })} />
           <div className="flex items-center gap-3">
             <Button onClick={save}>Save alert settings</Button>
             {status && <span className={cn("text-xs", status.ok ? "text-emerald-700 dark:text-emerald-400" : "text-red-600")}>{status.text}</span>}

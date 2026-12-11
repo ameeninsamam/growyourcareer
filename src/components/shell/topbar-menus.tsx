@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { Bell, LogIn } from "lucide-react";
 import { signOut } from "@/app/profile/actions";
 import { useWorkspace } from "@/components/workspace/provider";
-import type { AlertCandidate } from "@/lib/workspace/types";
+import { STAGES, type AlertCandidate, type JobSnapshot } from "@/lib/workspace/types";
 import { Popover } from "./popover";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -13,12 +13,32 @@ const READ_KEY = "gyc-notifications-read";
 
 type Item = { id: string; href: string; title: string; detail: string };
 
-export function NotificationMenu({ newMatches, today }: { newMatches: AlertCandidate[]; today: string }) {
+const MAX_MATCH_ALERTS = 5;
+const daysUntil = (today: string, date: string) => Math.round((Date.parse(`${date.slice(0, 10)}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86_400_000);
+
+/**
+ * Only three kinds of notification, each shown once (its id includes the date it refers to):
+ * deadlines for jobs you saved or started, follow-ups that are due, and genuinely strong new matches.
+ */
+export function NotificationMenu({ newMatches, closingSoon, today }: { newMatches: AlertCandidate[]; closingSoon: JobSnapshot[]; today: string }) {
   const { applications, marks, alerts } = useWorkspace();
   const items: Item[] = [];
+
+  // 1. Deadlines: saved or in-progress applications whose advert closes within 3 days.
+  const watched = new Map<string, JobSnapshot>();
+  for (const j of closingSoon) if (marks[j.id] === "saved") watched.set(j.id, j);
+  for (const a of applications) if (STAGES.indexOf(a.stage) < STAGES.indexOf("applied")) watched.set(a.jobId, a.job);
+  for (const j of watched.values()) {
+    if (!j.closesAt) continue;
+    const left = daysUntil(today, j.closesAt);
+    if (left < 0 || left > 3) continue;
+    items.push({ id: `d:${j.id}:${j.closesAt.slice(0, 10)}`, href: `/prepare/${encodeURIComponent(j.id)}`, title: `Closes ${left === 0 ? "today" : `in ${left} day${left === 1 ? "" : "s"}`}: ${j.title}`, detail: `${j.company} · you haven't applied yet` });
+  }
+
+  // 2. Follow-ups that are due.
   for (const a of applications) {
     if (alerts.followUpReminders && a.followUpOn && a.followUpOn <= today && !["offer", "rejected"].includes(a.stage)) {
-      items.push({ id: `f:${a.id}:${a.followUpOn}`, href: "/applications", title: `Follow up: ${a.job.title}`, detail: `${a.job.company} · due ${a.followUpOn}` });
+      items.push({ id: `f:${a.id}:${a.followUpOn}`, href: `/applications?open=${encodeURIComponent(a.id)}`, title: `Follow up: ${a.job.title}`, detail: `${a.job.company} · due ${a.followUpOn} · draft ready` });
     }
   }
   const matches = alerts.paused
@@ -29,9 +49,10 @@ export function NotificationMenu({ newMatches, today }: { newMatches: AlertCandi
           (alerts.countries.length === 0 || (j.countryCode && alerts.countries.includes(j.countryCode))) &&
           !(alerts.excludeBelowSalary && j.belowExpectation),
       );
-  for (const j of matches.slice(0, 8)) {
-    if (marks[j.id] === "hidden" || applications.some((a) => a.jobId === j.id)) continue;
-    items.push({ id: `m:${j.id}`, href: `/jobs/${encodeURIComponent(j.id)}`, title: `New match (${j.score}%): ${j.title}`, detail: `${j.company} · ${j.place}` });
+  // 3. New strong matches you haven't already acted on, capped so alerts stay meaningful.
+  const fresh = matches.filter((j) => !marks[j.id] && !applications.some((a) => a.jobId === j.id));
+  for (const j of fresh.slice(0, MAX_MATCH_ALERTS)) {
+    items.push({ id: `m:${j.id}`, href: `/jobs/${encodeURIComponent(j.id)}`, title: `New ${j.score}% match: ${j.title}`, detail: `${j.company} · ${j.place}` });
   }
   const [read, setRead] = useState<string[]>([]);
   useEffect(() => {
@@ -70,7 +91,7 @@ export function NotificationMenu({ newMatches, today }: { newMatches: AlertCandi
         )}
       </div>
       {items.length === 0 ? (
-        <p className="px-3 pb-3 text-xs text-slate-500">{alerts.paused ? "Job alerts are paused in Settings." : "Nothing new. New matches and follow-up reminders appear here."}</p>
+        <p className="px-3 pb-3 text-xs text-slate-500">{alerts.paused ? "Job alerts are paused in Settings." : "You're up to date. We only notify you about strong new matches, deadlines and follow-ups."}</p>
       ) : (
         <ul className="max-h-80 overflow-auto">
           {items.slice(0, 10).map((i) => (
@@ -113,7 +134,7 @@ export function UserMenu({ email, name }: { email: string | null; name: string }
         <p className="truncate text-[11px] text-slate-500">{email}</p>
       </div>
       <div className="border-t border-slate-100 py-1">
-        <Link href="/profile" className="block rounded-md px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Profile & Preferences</Link>
+        <Link href="/profile" className="block rounded-md px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Profile</Link>
         <Link href="/settings" className="block rounded-md px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50">Settings</Link>
       </div>
       <div className="border-t border-slate-100 px-3 py-2">

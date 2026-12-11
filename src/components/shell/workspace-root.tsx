@@ -5,8 +5,23 @@ import { getNow, getProfileContext, getScoredJobs, getUserState } from "@/lib/wo
 import { snapshotOf } from "@/lib/workspace/snapshot";
 import { annualSalary } from "@/lib/jobs/filters";
 import type { AlertCandidate } from "@/lib/workspace/types";
+import type { Profile } from "@/lib/profile/profile";
 import { AppShell } from "./app-shell";
 import { NotificationMenu, UserMenu } from "./topbar-menus";
+
+/** What the user has stated in their profile, as plain text the fact check can compare against. */
+function profileEvidence(p: Profile): string {
+  return [
+    p.headline,
+    p.skills.join(", "),
+    p.yearsExperience !== null ? `${p.yearsExperience} years` : "",
+    ...p.certifications,
+    ...p.education,
+    ...p.targetTitles,
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
 
 /** Loads the user's workspace once and wraps every page in the app frame. */
 export async function WorkspaceRoot({ children }: { children: ReactNode }) {
@@ -25,12 +40,20 @@ export async function WorkspaceRoot({ children }: { children: ReactNode }) {
       belowExpectation: Boolean(expectation && i.job.salary?.currency === expectation.currency && annualSalary(i.job) > 0 && annualSalary(i.job) < expectation.annual),
     }));
 
+  const inThreeDays = now.getTime() + 3 * 86_400_000;
+  const closingSoon = scored.items
+    // Every job closing soon (a short list); the menu keeps only those the user saved, in the browser,
+    // so jobs saved a moment ago (or in the demo) are included too.
+    .filter((i) => i.job.expiresAt && new Date(i.job.expiresAt).getTime() <= inThreeDays)
+    .slice(0, 100)
+    .map((i) => snapshotOf(i.job, i.match));
+
   return (
-    <WorkspaceProvider mode={ctx.mode} initial={state}>
+    <WorkspaceProvider mode={ctx.mode} initial={state} profileEvidence={profileEvidence(ctx.profile)}>
       <AppShell
         topbarRight={
           <>
-            <NotificationMenu newMatches={newMatches} today={now.toISOString().slice(0, 10)} />
+            <NotificationMenu newMatches={newMatches} closingSoon={closingSoon} today={now.toISOString().slice(0, 10)} />
             <UserMenu email={ctx.email} name={ctx.mode === "live" ? ctx.profile.fullName : ""} />
           </>
         }

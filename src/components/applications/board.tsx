@@ -10,9 +10,9 @@ import { followUpDraft } from "./followup";
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
 
-export function ApplicationsBoard({ today, senderName }: { today: string; senderName: string }) {
+export function ApplicationsBoard({ today, senderName, initialOpenId = null }: { today: string; senderName: string; initialOpenId?: string | null }) {
   const { applications, updateApp, mode } = useWorkspace();
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [openId, setOpenId] = useState<string | null>(initialOpenId);
   const [adding, setAdding] = useState(false);
   const [dragOver, setDragOver] = useState<Stage | null>(null);
   const open = applications.find((a) => a.id === openId) ?? null;
@@ -45,7 +45,7 @@ export function ApplicationsBoard({ today, senderName }: { today: string; sender
 
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs text-slate-500">
-          Drag a card to another column, or use the stage menu on each card. Click a card for details, notes and follow-ups.
+          Each card shows its next step. Drag cards or use the stage menu to record progress; follow-up reminders are set for you.
         </p>
         <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
           <Plus className="h-3.5 w-3.5" /> Add a job manually
@@ -88,11 +88,11 @@ export function ApplicationsBoard({ today, senderName }: { today: string; sender
 
       {applications.length === 0 && (
         <p className="mt-2 text-sm text-slate-500">
-          Nothing tracked yet. Use <strong>Track</strong> on any job in{" "}
-          <Link href="/matches" className="text-indigo-600 underline dark:text-indigo-400">
-            Top Matches
+          Nothing here yet. Open a job in{" "}
+          <Link href="/jobs" className="text-indigo-600 underline dark:text-indigo-400">
+            Discover
           </Link>{" "}
-          or add one manually.
+          and press <strong>Prepare my application</strong>; it appears here automatically. You can also add a job manually.
         </p>
       )}
       {open && <Drawer key={open.id} app={open} today={today} senderName={senderName} onClose={() => setOpenId(null)} />}
@@ -139,8 +139,10 @@ function AppCard({ app, today, onOpen, onStage }: { app: Application; today: str
             </Badge>
           )}
           {app.resumeVersionId && <Badge tone="good">CV attached</Badge>}
+          {app.followUpOn && !due && !["offer", "rejected"].includes(app.stage) && <Badge>Follow up {app.followUpOn.slice(5).split("-").reverse().join("/")}</Badge>}
         </span>
       </button>
+      <NextStep app={app} onStage={onStage} />
       <label className="mt-2 block">
         <span className="sr-only">Move {app.job.title} to stage</span>
         <select value={app.stage} onChange={(e) => onStage(e.target.value as Stage)} className="w-full rounded-md border border-slate-200 bg-surface px-2 py-1 text-[11px] text-slate-600">
@@ -153,6 +155,37 @@ function AppCard({ app, today, onOpen, onStage }: { app: Application; today: str
       </label>
     </div>
   );
+}
+
+/** The one obvious next step for each stage. */
+function NextStep({ app, onStage }: { app: Application; onStage: (s: Stage) => void }) {
+  const prepare = `/prepare/${encodeURIComponent(app.jobId)}`;
+  const link = (label: string) => (
+    <Link href={prepare} className={buttonClass("primary", "sm", "mt-2 w-full")}>
+      {label}
+    </Link>
+  );
+  const move = (to: Stage, label: string) => (
+    <Button size="sm" variant="secondary" className="mt-2 w-full" onClick={() => onStage(to)}>
+      {label}
+    </Button>
+  );
+  switch (app.stage) {
+    case "interested":
+    case "shortlisted":
+      return link("Prepare application");
+    case "cv_tailored":
+      return link("Review & approve");
+    case "ready":
+      return link("Review & submit");
+    case "applied":
+    case "assessment":
+      return move("interview", "Invited to interview");
+    case "interview":
+      return move("offer", "Received an offer");
+    default:
+      return null;
+  }
 }
 
 function Drawer({ app, today, senderName, onClose }: { app: Application; today: string; senderName: string; onClose: () => void }) {
@@ -276,8 +309,8 @@ function Drawer({ app, today, senderName, onClose }: { app: Application; today: 
               ))}
             </select>
             <span className="mt-1 block text-[11px] text-slate-500">
-              <Link href={`/resume?job=${encodeURIComponent(app.jobId)}`} className="text-indigo-600 hover:underline dark:text-indigo-400">
-                Tailor a CV for this job in Resume Studio
+              <Link href={`/prepare/${encodeURIComponent(app.jobId)}`} className="text-indigo-600 hover:underline dark:text-indigo-400">
+                {app.resumeVersionId ? "Review the CV and cover letter for this job" : "Prepare a tailored CV and cover letter"}
               </Link>
             </span>
           </Field>

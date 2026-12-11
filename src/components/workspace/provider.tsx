@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createApplication, deleteApplication, saveAlertSettings, setJobMark, updateApplication } from "@/app/actions/workspace";
 import { deleteResumeVersion, saveResumeVersion } from "@/app/actions/resumes";
+import { autoFollowUp } from "@/lib/workspace/reminders";
 import type { AlertSettings, Application, ApplicationPatch, JobMark, JobSnapshot, ResumeVersion, Stage, UserState, WorkspaceMode } from "@/lib/workspace/types";
 
 /**
@@ -13,6 +14,10 @@ import type { AlertSettings, Application, ApplicationPatch, JobMark, JobSnapshot
 
 type Ctx = {
   mode: WorkspaceMode;
+  /** False only for a moment in the demo, until this browser's saved demo changes are loaded. */
+  ready: boolean;
+  /** Facts from the user's confirmed profile, used by the fact check. */
+  profileEvidence: string;
   marks: Record<string, JobMark>;
   applications: Application[];
   resumeVersions: ResumeVersion[];
@@ -44,14 +49,17 @@ function applyPatch(app: Application, patch: ApplicationPatch): Application {
   if (patch.stage && patch.stage !== app.stage) {
     next.history = [...app.history, { stage: patch.stage, at: now }];
     if (patch.stage === "applied" && !app.appliedOn && patch.appliedOn === undefined) next.appliedOn = now.slice(0, 10);
+    const follow = autoFollowUp({ from: app.stage, to: patch.stage, current: app.followUpOn, today: now.slice(0, 10), requested: patch.followUpOn });
+    if (follow !== undefined) next.followUpOn = follow;
   }
   return next;
 }
 
-export function WorkspaceProvider({ mode, initial, children }: { mode: WorkspaceMode; initial: UserState; children: ReactNode }) {
+export function WorkspaceProvider({ mode, initial, profileEvidence = "", children }: { mode: WorkspaceMode; initial: UserState; profileEvidence?: string; children: ReactNode }) {
   const [state, setState] = useState<UserState>(initial);
   const [error, setError] = useState<string | null>(null);
   const loaded = useRef(false);
+  const [ready, setReady] = useState(mode === "live");
 
   // Demo: restore this browser's own demo changes after the page loads.
   useEffect(() => {
@@ -72,6 +80,7 @@ export function WorkspaceProvider({ mode, initial, children }: { mode: Workspace
       /* ignore broken storage */
     }
     loaded.current = true;
+    setReady(true);
   }, [mode]);
 
   useEffect(() => {
@@ -223,6 +232,8 @@ export function WorkspaceProvider({ mode, initial, children }: { mode: Workspace
   const value = useMemo<Ctx>(
     () => ({
       mode,
+      ready,
+      profileEvidence,
       marks: state.marks,
       applications: state.applications,
       resumeVersions: state.resumeVersions,
@@ -238,7 +249,7 @@ export function WorkspaceProvider({ mode, initial, children }: { mode: Workspace
       saveAlerts,
       resetDemo,
     }),
-    [mode, state, error, mark, addApplication, updateApp, removeApp, saveVersion, removeVersion, saveAlerts, resetDemo],
+    [mode, ready, profileEvidence, state, error, mark, addApplication, updateApp, removeApp, saveVersion, removeVersion, saveAlerts, resetDemo],
   );
 
   return (

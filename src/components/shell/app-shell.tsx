@@ -8,24 +8,22 @@ import {
   ChevronsLeft,
   ChevronsRight,
   FileText,
+  Home,
   KanbanSquare,
-  LayoutDashboard,
   Menu,
   MessageSquare,
   PlugZap,
   Search,
   Settings,
-  Star,
   User,
   X,
 } from "lucide-react";
 import { cn } from "@/components/ui";
-import { isActive, NAV } from "./nav";
+import { isActive, MORE_NAV, NAV } from "./nav";
 
 const ICONS = {
-  overview: LayoutDashboard,
+  home: Home,
   discover: Search,
-  matches: Star,
   applications: KanbanSquare,
   resume: FileText,
   assistant: MessageSquare,
@@ -34,13 +32,15 @@ const ICONS = {
   settings: Settings,
 } as const;
 
+type NavItem = { href: string; label: string; icon: keyof typeof ICONS };
+
 const COLLAPSE_KEY = "gyc-sidebar-collapsed";
 
-function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: () => void }) {
+function NavLinks({ collapsed, onNavigate, items = NAV, label = "Main", small = false }: { collapsed: boolean; onNavigate?: () => void; items?: readonly NavItem[]; label?: string; small?: boolean }) {
   const pathname = usePathname();
   return (
-    <nav className="flex flex-col gap-0.5" aria-label="Main">
-      {NAV.map((item) => {
+    <nav className="flex flex-col gap-0.5" aria-label={label}>
+      {items.map((item) => {
         const Icon = ICONS[item.icon];
         const active = isActive(pathname, item.href);
         return (
@@ -51,12 +51,13 @@ function NavLinks({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: 
             title={collapsed ? item.label : undefined}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "group flex h-8 items-center gap-2.5 rounded-md px-2.5 text-[13px] font-medium",
+              "group flex items-center gap-2.5 rounded-md px-2.5 font-medium",
+              small ? "h-7 text-xs" : "h-9 text-[13px]",
               active ? "bg-slate-100 text-slate-900" : "text-slate-600 hover:bg-slate-100/70 hover:text-slate-900",
               collapsed && "justify-center px-0",
             )}
           >
-            <Icon className={cn("h-4 w-4 shrink-0", active ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 group-hover:text-slate-600")} strokeWidth={1.75} />
+            <Icon className={cn(small ? "h-3.5 w-3.5 shrink-0" : "h-4 w-4 shrink-0", active ? "text-indigo-600 dark:text-indigo-400" : "text-slate-400 group-hover:text-slate-600")} strokeWidth={1.75} />
             {!collapsed && <span className="truncate">{item.label}</span>}
           </Link>
         );
@@ -110,7 +111,11 @@ export function AppShell({ topbarRight, children }: { topbarRight: ReactNode; ch
           <Brand collapsed={collapsed} />
         </div>
         <NavLinks collapsed={collapsed} />
-        <div className="mt-auto pt-4">
+        <div className="mt-auto space-y-3 pt-4">
+          <div>
+            {!collapsed && <p className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">More</p>}
+            <NavLinks collapsed={collapsed} items={MORE_NAV} label="More" small />
+          </div>
           <button
             onClick={toggle}
             className={cn("flex h-8 w-full items-center gap-2 rounded-md px-2.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-800", collapsed && "justify-center px-0")}
@@ -134,6 +139,8 @@ export function AppShell({ topbarRight, children }: { topbarRight: ReactNode; ch
               </button>
             </div>
             <NavLinks collapsed={false} onNavigate={() => setMobileOpen(false)} />
+            <p className="mb-1 mt-6 px-2.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">More</p>
+            <NavLinks collapsed={false} onNavigate={() => setMobileOpen(false)} items={MORE_NAV} label="More" small />
           </div>
         </div>
       )}
@@ -156,11 +163,30 @@ export function AppShell({ topbarRight, children }: { topbarRight: ReactNode; ch
           <div className="ml-auto flex items-center gap-1.5">{topbarRight}</div>
         </header>
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-slate-200 px-6 py-4 text-center text-[11px] text-slate-400 no-print">
+        <footer className="border-t border-slate-200 px-6 py-4 pb-20 text-center text-[11px] text-slate-400 md:pb-4 no-print">
           Grow Your Career · Early preview · We never apply to jobs or contact anyone without your approval. Match scores are estimates, not
           predictions of hiring decisions.
         </footer>
       </div>
+
+      {/* Phone tab bar: the four main destinations, always one tap away */}
+      <nav aria-label="Main (phone)" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 border-t border-slate-200 bg-surface/95 backdrop-blur md:hidden no-print">
+        {NAV.map((item) => {
+          const Icon = ICONS[item.icon];
+          const active = isActive(pathname, item.href);
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              aria-current={active ? "page" : undefined}
+              className={cn("flex flex-col items-center gap-0.5 py-2 text-[11px] font-medium", active ? "text-indigo-600 dark:text-indigo-400" : "text-slate-500")}
+            >
+              <Icon className="h-5 w-5" strokeWidth={1.75} />
+              {item.label}
+            </Link>
+          );
+        })}
+      </nav>
     </div>
   );
 }

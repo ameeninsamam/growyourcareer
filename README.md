@@ -8,25 +8,28 @@ See [`docs/STRATEGY.md`](docs/STRATEGY.md) for the business evaluation, MVP, ris
 
 ## What works today
 
-A multi-page app with a collapsible sidebar, global search, a notification bell, light and dark themes, and phone layouts:
+Built around one idea: **the app does the work, you make the decisions.** Four main sections (Home, Discover, Applications, Profile), with advanced tools under "More". Phones get a bottom tab bar. Light and dark themes.
 
 | Page | What it does |
 |---|---|
-| **Overview** | Welcome, last search time, *Run search now*, five key figures, best opportunities, career insights (requested skills, common gaps, countries, salary benchmarks from published salaries only, CV tips), pipeline chart, recent activity |
-| **Discover Jobs** | Search and filters (country, work arrangement, level, type, industry, company, date posted, visa sponsorship when the advert says so, salary shown), sorting, pages, saved searches |
-| **Top Matches** | All jobs ranked by a transparent 100-point match (experience 25, skills 20, responsibilities 20, industry 15, seniority 10, preferences 10). Views: highest, worth prioritising, new, closing soon, recent. List or cards. Each row opens the full explanation |
-| **My Applications** | Board with 9 stages (drag and drop, or a menu on each card), details panel (dates, contact, CV version sent, cover letter, notes, status history), follow-up reminders and an editable follow-up email draft, success-rate figures, and adding jobs found elsewhere by hand |
-| **Resume Studio** | Tailored CV versions per job. Every suggestion shows original, proposed, reason and job requirement, with Approve, Reject or Edit. Only approved changes reach the final CV. Side-by-side view, missing keywords (you confirm each one in your own words), ATS readability checklist, cover letter draft, DOCX and PDF download, version history |
-| **Career Assistant** | Answers common questions (what to prioritise, why a score, missing skills, countries, salary, interview prep, comparing two jobs) from your own data, and lists the evidence it used |
-| **Job Sources** | Which sources are connected, planned, or not available without permission (LinkedIn, Indeed and others) |
-| **Profile & Preferences** | CV upload, skills you confirm, career level, industries, salary expectation, data download and deletion |
-| **Settings** | Theme, automation status, job alerts (pause, minimum score, countries, salary filter, follow-up reminders) |
+| **Guided setup** (`/welcome`) | Upload your CV once. We read your name, location, roles, years of experience, career level, skills, education and certifications from it (transparent rules, not AI yet) and show where each came from. You correct it, confirm what you're looking for (optional), and add suggested related job titles. Nothing is saved until you finish. |
+| **Home** | Answers four questions: your **next step** (the single most valuable action: interview prep, a due follow-up, a closing deadline, an application to approve or submit, or a strong new match), what suits you best, what's new, and what's waiting for your approval |
+| **Discover** | Searched automatically; duplicates and expired adverts removed. Shows **strong matches only** by default, with one click to widen to potential matches or all jobs. Every card says why it ranks where it does and its main gap. Filters fold away under "Refine". (Old Top Matches links lead here.) |
+| **Job page** | Overview, salary and location, match score with reasons and missing requirements (required vs preferred), company box (no guessed facts), original description, source and application link, and one main button: **Prepare my application** |
+| **Prepare my application** | One action: reads the job, picks relevant evidence from your CV, drafts a tailored CV and cover letter, runs ATS readability and **fact checks**, and saves both against the vacancy. You review and edit, approve, apply on the employer's site, then press "I've submitted it". Nothing is ever sent for you. |
+| **Applications** | 9-stage board; each card shows its next step. Moving to Applied, Assessment or Interview sets a follow-up reminder automatically (7, 5 and 2 days), never overwriting a future date you chose. Details panel, follow-up email draft, success figures, manual jobs |
+| **Profile** | Your details, CV files, confirmed skills, preferences, career insights (folded away), data download and deletion. Visitors see the DEMO profile. |
+| **More** | Resume Studio (all CV versions, same review screen plus fact-check tab), Career Assistant, Job sources, Settings |
+
+**Fact check:** compares the final CV and cover letter with your master CV and your confirmed profile. New skills, figures, qualifications or changed job titles/dates are flagged as problems, and approval is blocked until they're fixed. Your own additions and edits are accepted but listed for you to double-check.
+
+**Notifications:** only three kinds, each shown once: deadlines for jobs you saved or started (within 3 days), follow-ups that are due, and up to 5 strong new matches above your alert threshold.
 
 **DEMO workspace:** visitors who aren't signed in see a fictional candidate with clearly labelled DEMO vacancies, applications and a tailored CV, so every feature can be tried. Their changes stay in their own browser.
 
 **Never automatic:** nothing is applied for, sent or shared without the user. Scores are estimates, not predictions of being hired. Tailoring only rewrites, reorders or summarises what is already in the CV, and it never invents skills, employers, dates or results.
 
-**Tests:** 103 automated tests, plus a 51-step browser test of the demo and signed-in flows (including checks that other users can't read your data).
+**Tests:** 126 automated tests, plus browser tests of the demo and signed-in flows on desktop and phone (guided setup, preparing and submitting an application, automatic reminders, database checks, and checks that other users can't read your data).
 
 ## Job sources (Phase 2)
 

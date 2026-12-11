@@ -75,12 +75,12 @@ function explain(s: Scored): Answer {
 
 function missingSkills(ctx: AssistantContext): Answer {
   const ins = buildInsights(ctx.items, ctx.profile.skills, ctx.cvText);
-  if (!ins.missing.length) return { title: "No recurring skill gaps", paragraphs: [`Across the ${ins.basis} vacancies that fit you best, no skill was missing repeatedly.`], bullets: [], evidence: [{ label: "Top Matches", href: "/matches" }] };
+  if (!ins.missing.length) return { title: "No recurring skill gaps", paragraphs: [`Across the ${ins.basis} vacancies that fit you best, no skill was missing repeatedly.`], bullets: [], evidence: [{ label: "Your matches", href: "/jobs" }] };
   return {
     title: "Skills you're most often missing",
     paragraphs: [`Across the ${ins.basis} vacancies that fit you best, these skills were asked for but aren't in your CV or profile. If you have any of them, add evidence to your CV. If not, they're good learning goals.`],
     bullets: ins.missing.map((m) => `${m.name}: in ${m.count} vacanc${m.count === 1 ? "y" : "ies"}${m.required ? `, required in ${m.required}` : ""}`),
-    evidence: [{ label: "Top Matches", href: "/matches" }, { label: "Resume Studio", href: "/resume" }],
+    evidence: [{ label: "Your matches", href: "/jobs" }, { label: "Resume Studio", href: "/resume" }],
   };
 }
 
@@ -121,7 +121,7 @@ function salary(ctx: AssistantContext, target?: Scored): Answer {
 function interview(ctx: AssistantContext, target?: Scored): Answer {
   const job = target?.job;
   if (!job) {
-    return { title: "Which interview?", paragraphs: ["Tell me the job title or company, for example \"Prepare me for the interview at Example Bank\". Or move the job to the Interview stage in My Applications and ask again."], bullets: [], evidence: [{ label: "My Applications", href: "/applications" }] };
+    return { title: "Which interview?", paragraphs: ["Tell me the job title or company, for example \"Prepare me for the interview at Example Bank\". Or move the job to the Interview stage in Applications and ask again."], bullets: [], evidence: [{ label: "Applications", href: "/applications" }] };
   }
   const req = analyseJob(job);
   const cvLines = ctx.cvText.split("\n").map((l) => l.replace(/^\s*[-•*]\s*/, "").trim()).filter((l) => l.length > 25);
@@ -142,13 +142,13 @@ function interview(ctx: AssistantContext, target?: Scored): Answer {
       "\"Tell me about a mistake you made and what you learned.\"",
       ...(req.minYears ? [`They ask for ${req.minYears}+ years: prepare a clear summary of how your experience adds up.`] : []),
     ],
-    evidence: [jobLink(job), { label: "My Applications (add interview notes)", href: "/applications" }],
+    evidence: [jobLink(job), { label: "Applications (add interview notes)", href: "/applications" }],
     note: "Mock interviews with feedback and voice practice will come with the AI upgrade.",
   };
 }
 
 function compare(ctx: AssistantContext, found: Scored[]): Answer {
-  if (found.length < 2) return { title: "Which two jobs?", paragraphs: ["Name both jobs or companies, for example \"Compare the Example Bank and Example Group roles\"."], bullets: [], evidence: [{ label: "Top Matches", href: "/matches" }] };
+  if (found.length < 2) return { title: "Which two jobs?", paragraphs: ["Name both jobs or companies, for example \"Compare the Example Bank and Example Group roles\"."], bullets: [], evidence: [{ label: "Your matches", href: "/jobs" }] };
   const [a, b] = found;
   return {
     title: `${a.job.company} vs ${b.job.company}`,

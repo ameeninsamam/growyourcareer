@@ -1,5 +1,6 @@
 "use server";
 
+import { autoFollowUp } from "@/lib/workspace/reminders";
 import { cleanAlerts, getSession, rowToApplication } from "@/lib/workspace/server";
 import { isStage, type AlertSettings, type Application, type ApplicationPatch, type JobMark, type JobSnapshot, type Stage } from "@/lib/workspace/types";
 
@@ -30,6 +31,7 @@ function cleanSnapshot(s: JobSnapshot): JobSnapshot {
     applyUrl: /^https?:\/\//i.test(s.applyUrl) ? str(s.applyUrl, 2000) : "",
     salaryText: s.salaryText ? str(s.salaryText, 200) : undefined,
     postedAt: str(s.postedAt, 40),
+    closesAt: s.closesAt ? str(s.closesAt, 40) : undefined,
     score: typeof s.score === "number" ? Math.round(s.score) : undefined,
     band: s.band,
     description: s.manual && s.description ? str(s.description, 20000) : undefined,
@@ -84,6 +86,8 @@ export async function updateApplication(id: string, patch: ApplicationPatch): Pr
       update.stage = patch.stage;
       if (patch.stage !== current.stage) update.history = [...(current.history ?? []), { stage: patch.stage, at: now }].slice(-100);
       if (patch.stage === "applied" && !current.applied_on && patch.appliedOn === undefined) update.applied_on = now.slice(0, 10);
+      const follow = autoFollowUp({ from: current.stage, to: patch.stage, current: current.follow_up_on, today: now.slice(0, 10), requested: patch.followUpOn });
+      if (follow !== undefined) update.follow_up_on = follow;
     }
     if (patch.appliedOn !== undefined) update.applied_on = date(patch.appliedOn);
     if (patch.followUpOn !== undefined) update.follow_up_on = date(patch.followUpOn);

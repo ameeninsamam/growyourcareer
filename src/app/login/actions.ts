@@ -21,7 +21,7 @@ export async function sendSignInLink(_prev: LoginState, form: FormData): Promise
 
   const { error } = await supabase.auth.signInWithOtp({
     email,
-    options: { emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=/profile` },
+    options: { emailRedirectTo: `${await getSiteUrl()}/auth/callback?next=/` },
   });
   if (error) {
     const rateLimited = error.status === 429 || /rate limit/i.test(error.message);

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Check, Minus } from "lucide-react";
 import type { Job } from "@/lib/jobs/types";
 import { EMPLOYMENT_LABELS, REMOTE_LABELS, SENIORITY_LABELS, formatPlace } from "@/lib/jobs/labels";
 import { formatClosing, formatPosted, formatSalary, previewText } from "@/lib/format";
@@ -40,7 +41,22 @@ export function JobCard({ job, match, now }: { job: Job; match: MatchResult; now
         {closing && <Badge tone={closingSoon ? "warn" : "neutral"}>{closing}</Badge>}
       </div>
 
-      <p className="mt-3 line-clamp-2 text-sm text-slate-600">{previewText(job.description)}</p>
+      {/* The ranking, explained in two lines */}
+      <div className="mt-3 space-y-1 text-sm">
+        {match.reasons[0] ? (
+          <p className="flex gap-2 text-slate-700">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" aria-label="Why" /> <span className="line-clamp-1">{match.reasons[0]}</span>
+          </p>
+        ) : (
+          <p className="line-clamp-2 text-slate-600">{previewText(job.description)}</p>
+        )}
+        {(match.missingRequired[0] || match.gaps[0]) && (
+          <p className="flex gap-2 text-slate-600">
+            <Minus className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" aria-label="Gap" />
+            <span className="line-clamp-1">{match.missingRequired[0] ? `Missing: ${match.missingRequired.slice(0, 3).join(", ")} (required)` : match.gaps[0]}</span>
+          </p>
+        )}
+      </div>
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         <p className="text-sm font-medium text-slate-800">

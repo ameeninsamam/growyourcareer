@@ -7,13 +7,14 @@ import { prepareTailoring } from "@/app/actions/tailor";
 import { useWorkspace } from "@/components/workspace/provider";
 import { Badge, Button, buttonClass, Card, CardHeader, cn, DemoBadge, EmptyState, inputClass } from "@/components/ui";
 import { atsReport } from "@/lib/resume/ats";
+import { factCheck } from "@/lib/resume/fact-check";
 import { downloadDocx, downloadPdf } from "@/lib/resume/export";
 import { composeCv, userAddition, type KeywordStatus } from "@/lib/resume/tailor";
 import type { ResumeChange, ResumeVersion } from "@/lib/workspace/types";
 
 type JobOption = { id: string; label: string };
-type Tab = "changes" | "compare" | "keywords" | "ats" | "cover";
-const TABS: Record<Tab, string> = { changes: "Review changes", compare: "Side by side", keywords: "Missing keywords", ats: "ATS checklist", cover: "Cover letter" };
+export type Tab = "changes" | "compare" | "keywords" | "ats" | "facts" | "cover";
+const TABS: Record<Tab, string> = { changes: "Review changes", compare: "Side by side", keywords: "Missing keywords", ats: "ATS checklist", facts: "Fact check", cover: "Cover letter" };
 
 const fmt = (iso: string) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
@@ -191,7 +192,7 @@ export function ResumeStudio({
   );
 }
 
-function VersionEditor({
+export function VersionEditor({
   version,
   keywords,
   tab,
@@ -199,14 +200,17 @@ function VersionEditor({
   onSave,
   onDelete,
   onDuplicate,
+  compact = false,
 }: {
   version: ResumeVersion;
   keywords?: KeywordStatus[];
   tab: Tab;
   setTab: (t: Tab) => void;
   onSave: (v: ResumeVersion) => Promise<ResumeVersion | null>;
-  onDelete: () => void;
-  onDuplicate: () => void;
+  onDelete?: () => void;
+  onDuplicate?: () => void;
+  /** Inside "Prepare my application": approval happens in the page's own action bar. */
+  compact?: boolean;
 }) {
   const finalText = useMemo(() => composeCv(version.baseText, version.changes), [version]);
   const pending = version.changes.filter((c) => c.status === "pending").length;
@@ -252,21 +256,26 @@ function VersionEditor({
           >
             <Download className="h-3.5 w-3.5" /> PDF
           </Button>
-          {version.status === "draft" ? (
-            <Button size="sm" onClick={() => update({ status: "approved" })} title={pending ? "Suggestions still waiting are left out" : undefined}>
-              <CheckCircle2 className="h-3.5 w-3.5" /> Approve final version
-            </Button>
-          ) : (
-            <Button size="sm" variant="ghost" onClick={() => update({ status: "draft" })}>
-              <RotateCcw className="h-3.5 w-3.5" /> Back to draft
+          {!compact &&
+            (version.status === "draft" ? (
+              <Button size="sm" onClick={() => update({ status: "approved" })} title={pending ? "Suggestions still waiting are left out" : undefined}>
+                <CheckCircle2 className="h-3.5 w-3.5" /> Approve final version
+              </Button>
+            ) : (
+              <Button size="sm" variant="ghost" onClick={() => update({ status: "draft" })}>
+                <RotateCcw className="h-3.5 w-3.5" /> Back to draft
+              </Button>
+            ))}
+          {onDuplicate && (
+            <Button size="sm" variant="ghost" onClick={onDuplicate} title="Duplicate as a new version">
+              <CopyPlus className="h-3.5 w-3.5" />
             </Button>
           )}
-          <Button size="sm" variant="ghost" onClick={onDuplicate} title="Duplicate as a new version">
-            <CopyPlus className="h-3.5 w-3.5" />
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => confirm(`Delete "${version.title}"? Your master CV is not affected.`) && onDelete()} title="Delete version">
-            <Trash2 className="h-3.5 w-3.5 text-red-600" />
-          </Button>
+          {onDelete && (
+            <Button size="sm" variant="ghost" onClick={() => confirm(`Delete "${version.title}"? Your master CV is not affected.`) && onDelete()} title="Delete version">
+              <Trash2 className="h-3.5 w-3.5 text-red-600" />
+            </Button>
+          )}
         </div>
       </div>
       {note && <p className="border-b border-amber-200 bg-amber-50 px-5 py-2 text-xs text-amber-900">{note}</p>}
@@ -284,7 +293,14 @@ function VersionEditor({
       </nav>
 
       <div className="p-5">
-        {tab === "changes" && <ChangesList changes={version.changes} setChange={setChange} remove={(id) => update({ changes: version.changes.filter((c) => c.id !== id) })} />}
+        {tab === "changes" && (
+          <ChangesList
+            changes={version.changes}
+            setChange={setChange}
+            remove={(id) => update({ changes: version.changes.filter((c) => c.id !== id) })}
+            approveAll={() => update({ changes: version.changes.map((c) => (c.status === "pending" ? { ...c, status: "approved" } : c)), status: "draft" })}
+          />
+        )}
         {tab === "compare" && (
           <div className="grid gap-4 md:grid-cols-2">
             <div>
@@ -305,6 +321,7 @@ function VersionEditor({
           />
         )}
         {tab === "ats" && <Ats text={finalText} keywords={keywords ?? []} />}
+        {tab === "facts" && <FactCheck master={version.baseText} finalText={finalText} changes={version.changes} coverLetter={version.coverLetter} />}
         {tab === "cover" && <CoverLetter value={version.coverLetter} onSave={(t) => update({ coverLetter: t })} filename={`Cover letter - ${version.job?.company ?? version.title}`} />}
       </div>
     </Card>
@@ -313,11 +330,33 @@ function VersionEditor({
 
 const KIND_LABEL: Record<ResumeChange["kind"], string> = { summary: "Summary", skills: "Skills order", reorder: "Bullet order", wording: "Wording", addition: "Your addition" };
 
-function ChangesList({ changes, setChange, remove }: { changes: ResumeChange[]; setChange: (id: string, p: Partial<ResumeChange>) => void; remove: (id: string) => void }) {
+function ChangesList({
+  changes,
+  setChange,
+  remove,
+  approveAll,
+}: {
+  changes: ResumeChange[];
+  setChange: (id: string, p: Partial<ResumeChange>) => void;
+  remove: (id: string) => void;
+  approveAll: () => void;
+}) {
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   if (changes.length === 0) return <p className="text-sm text-slate-500">No suggestions for this job: your CV already reads well for it. Check the Missing keywords tab.</p>;
+  const pending = changes.filter((c) => c.status === "pending").length;
   return (
+    <>
+    {pending > 1 && (
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 px-4 py-3 text-sm">
+        <span className="text-slate-600">
+          {pending} suggestions waiting. Each only reorders or rewords what&apos;s already in your CV.
+        </span>
+        <Button size="sm" variant="secondary" onClick={approveAll}>
+          <Check className="h-3.5 w-3.5" /> Approve all {pending}
+        </Button>
+      </div>
+    )}
     <ul className="space-y-4">
       {changes.map((c) => (
         <li key={c.id} className={cn("rounded-lg border p-4", c.status === "approved" ? "border-emerald-200 bg-emerald-50/30" : c.status === "rejected" ? "border-slate-200 bg-slate-50/60 opacity-75" : "border-slate-200")}>
@@ -392,6 +431,42 @@ function ChangesList({ changes, setChange, remove }: { changes: ResumeChange[]; 
         </li>
       ))}
     </ul>
+    </>
+  );
+}
+
+function FactCheck({ master, finalText, changes, coverLetter }: { master: string; finalText: string; changes: ResumeChange[]; coverLetter: string }) {
+  const { profileEvidence } = useWorkspace();
+  const r = factCheck(master, finalText, changes, coverLetter, profileEvidence);
+  const Icon = { pass: CheckCircle2, warn: AlertTriangle, fail: X };
+  const color = { pass: "text-emerald-600", warn: "text-amber-600", fail: "text-red-600" };
+  return (
+    <div>
+      <p className="text-sm text-slate-700">
+        {r.problems === 0 ? (
+          <span className="font-semibold text-emerald-700 dark:text-emerald-400">Nothing found that isn&apos;t backed by your master CV.</span>
+        ) : (
+          <span className="font-semibold text-red-700 dark:text-red-400">
+            {r.problems} problem{r.problems === 1 ? "" : "s"} to fix before you send this.
+          </span>
+        )}
+      </p>
+      <p className="mt-1 text-xs text-slate-500">We compare the final CV and cover letter with your master CV, line by line. Anything new must come from you.</p>
+      <ul className="mt-4 divide-y divide-slate-100 rounded-lg border border-slate-200">
+        {r.items.map((c) => {
+          const I = Icon[c.status];
+          return (
+            <li key={c.label} className="flex gap-3 px-4 py-3">
+              <I className={cn("mt-0.5 h-4 w-4 shrink-0", color[c.status])} aria-label={c.status} />
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-800">{c.label}</p>
+                <p className="break-words text-xs text-slate-500">{c.detail}</p>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 

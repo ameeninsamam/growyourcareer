@@ -28,7 +28,7 @@ function cleanChanges(changes: ResumeChange[]): ResumeChange[] {
 
 function cleanJob(j: JobSnapshot | null): JobSnapshot | Record<string, never> {
   if (!j) return {};
-  return { id: str(j.id, 300), title: str(j.title, 300), company: str(j.company, 300), place: str(j.place, 300), remoteType: j.remoteType, sourceName: str(j.sourceName, 100), applyUrl: str(j.applyUrl, 2000), postedAt: str(j.postedAt, 40), score: j.score, band: j.band };
+  return { id: str(j.id, 300), title: str(j.title, 300), company: str(j.company, 300), place: str(j.place, 300), remoteType: j.remoteType, sourceName: str(j.sourceName, 100), applyUrl: str(j.applyUrl, 2000), postedAt: str(j.postedAt, 40), closesAt: j.closesAt ? str(j.closesAt, 40) : undefined, score: j.score, band: j.band };
 }
 
 export async function saveResumeVersion(v: ResumeVersion): Promise<Result<ResumeVersion>> {

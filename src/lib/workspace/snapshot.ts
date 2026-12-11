@@ -15,6 +15,7 @@ export function snapshotOf(job: Job, match?: MatchResult): JobSnapshot {
     applyUrl: job.applyUrl,
     salaryText: job.salary ? formatSalary(job.salary) : undefined,
     postedAt: job.postedAt,
+    closesAt: job.expiresAt || undefined,
     score: match?.score,
     band: match?.band,
     isDemo: job.sourceId === "sample" || undefined,

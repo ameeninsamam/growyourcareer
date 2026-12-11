@@ -119,7 +119,7 @@ export default async function JobSources() {
             ))}
           </ul>
           <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">
-            Found a job on one of these sites? Save it to <strong>My Applications</strong> by hand and still use the Resume Studio and tracker for it.
+            Found a job on one of these sites? Save it to <strong>Applications</strong> by hand and still use the Resume Studio and tracker for it.
           </p>
         </Card>
       </div>

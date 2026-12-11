@@ -22,7 +22,18 @@ export interface JobFilters {
   visa: boolean;
   sort: "match" | "newest" | "closing_soon" | "salary";
   page: number;
+  /** How close a fit to show: strong matches only (default), strong + potential, or everything. */
+  fit: "strong" | "good" | "all";
 }
+
+export const FIT_LABELS: Record<JobFilters["fit"], string> = { strong: "Strong matches", good: "Strong + potential", all: "All jobs" };
+/** Which match bands each fit level shows. Bands (not raw scores) are used, because a high score
+ * with a missing required skill is labelled "potential", and the list must agree with the label. */
+export const FIT_BANDS: Record<JobFilters["fit"], readonly string[]> = {
+  strong: ["strong"],
+  good: ["strong", "potential"],
+  all: ["strong", "potential", "gap", "unsuitable"],
+};
 
 export const SORT_LABELS: Record<JobFilters["sort"], string> = {
   match: "Best match",
@@ -44,6 +55,7 @@ export const EMPTY_FILTERS: JobFilters = {
   visa: false,
   sort: "match",
   page: 1,
+  fit: "strong",
 };
 
 type RawParams = Record<string, string | string[] | undefined>;
@@ -74,6 +86,7 @@ export function parseFilters(params: RawParams): JobFilters {
     visa: first(params.visa) === "1",
     sort: sort === "closing_soon" || sort === "newest" || sort === "salary" ? sort : "match",
     page: Math.min(500, Math.max(1, Number.parseInt(first(params.page), 10) || 1)),
+    fit: first(params.fit) === "good" || first(params.fit) === "all" ? (first(params.fit) as "good" | "all") : "strong",
   };
 }
 
@@ -171,6 +184,7 @@ export function filtersToQuery(f: JobFilters, overrides: Partial<JobFilters> = {
   if (v.visa) p.set("visa", "1");
   if (v.sort !== "match") p.set("sort", v.sort);
   if (v.page > 1) p.set("page", String(v.page));
+  if (v.fit !== "strong") p.set("fit", v.fit);
   const s = p.toString();
   return s ? `?${s}` : "";
 }

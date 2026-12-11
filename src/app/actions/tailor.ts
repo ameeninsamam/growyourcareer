@@ -34,7 +34,7 @@ export async function prepareTailoring(input: TailorInput): Promise<TailorOutput
   if (!job) {
     const description = String(input.description ?? "").slice(0, 20000);
     if (!description.trim()) {
-      return { ok: false, error: "This vacancy is no longer in our listings. Paste its description in My Applications (Add a job manually) to tailor your CV for it." };
+      return { ok: false, error: "This vacancy is no longer in our listings. Paste its description in Applications (Add a job manually) to tailor your CV for it." };
     }
     job = {
       id,
