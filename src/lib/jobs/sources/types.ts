@@ -27,4 +27,6 @@ export interface JobSource {
   isEnabled(): boolean;
   /** Fetch the current vacancies from this source, already in our Job shape. */
   fetchJobs(): Promise<Job[]>;
+  /** Optional one-line summary of the last fetch (e.g. which employer boards answered), saved in the import log. */
+  lastImportNote?(): string | undefined;
 }

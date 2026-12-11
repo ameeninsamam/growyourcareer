@@ -40,7 +40,7 @@ export async function GET() {
     .from("job_import_runs")
     .select("source_id,status,started_at,finished_at,jobs_received,error")
     .order("started_at", { ascending: false })
-    .limit(5);
+    .limit(8);
 
   // Phase 4 tables: profiles, CVs and the private CV storage folder.
   const profiles = await db.from("profiles").select("user_id", { count: "exact" }).limit(1);
@@ -70,6 +70,7 @@ export async function GET() {
     settings,
     accounts,
     sources,
-    recentImports: runs.data ?? [],
+    // For successful imports the "error" column holds a note instead, so show it under that name.
+    recentImports: (runs.data ?? []).map(({ error, ...r }) => (r.status === "success" ? { ...r, note: error } : { ...r, error })),
   });
 }

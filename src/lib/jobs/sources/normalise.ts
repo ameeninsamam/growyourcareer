@@ -1,4 +1,4 @@
-import type { Seniority } from "../types";
+import type { EmploymentType, RemoteType, Seniority } from "../types";
 
 /**
  * Helpers that every connector uses to turn messy outside data into clean,
@@ -97,4 +97,25 @@ export async function fetchJson(url: string, timeoutMs = 10_000): Promise<unknow
   });
   if (!res.ok) throw new Error(`HTTP ${res.status} from ${new URL(url).host}`);
   return res.json();
+}
+
+/** "Full-time", "FullTime", "Permanent", "Contract", "Intern"… → our employment type. */
+export function employmentFromText(text: unknown): EmploymentType {
+  if (typeof text !== "string") return "unspecified";
+  const t = text.toLowerCase().replace(/[\s_-]+/g, "");
+  if (/intern/.test(t)) return "internship";
+  if (/parttime/.test(t)) return "part_time";
+  if (/contract|freelance|consult/.test(t)) return "contract";
+  if (/temp|seasonal|fixedterm/.test(t)) return "temporary";
+  if (/fulltime|permanent/.test(t)) return "full_time";
+  return "unspecified";
+}
+
+/** Remote/hybrid only when a source field or the title clearly says so. */
+export function remoteFromText(...texts: unknown[]): RemoteType {
+  const t = texts.filter((x) => typeof x === "string").join(" ").toLowerCase();
+  if (/\bhybrid\b/.test(t)) return "hybrid";
+  if (/\bremote\b/.test(t)) return "remote";
+  if (/\bon[- ]?site\b|\bin[- ]office\b/.test(t)) return "onsite";
+  return "unspecified";
 }

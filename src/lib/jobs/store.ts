@@ -88,11 +88,17 @@ export async function importSource(source: JobSource): Promise<ImportResult> {
     }
     await db
       .from("job_import_runs")
-      .update({ status: "success", finished_at: new Date().toISOString(), jobs_received: rows.length })
+      .update({
+        status: "success",
+        finished_at: new Date().toISOString(),
+        jobs_received: rows.length,
+        // On a successful import this column holds a note (e.g. which employer boards answered), not an error.
+        error: source.lastImportNote?.()?.slice(0, 2000) ?? null,
+      })
       .eq("id", runId);
     return { sourceId: source.id, status: "success", jobs: rows.length };
   } catch (err) {
-    const message = (err instanceof Error ? err.message : String(err)).slice(0, 500);
+    const message = (err instanceof Error ? err.message : String(err)).slice(0, 2000);
     await db
       .from("job_import_runs")
       .update({ status: "failed", finished_at: new Date().toISOString(), error: message })

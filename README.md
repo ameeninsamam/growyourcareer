@@ -29,13 +29,15 @@ Built around one idea: **the app does the work, you make the decisions.** Four m
 
 **Never automatic:** nothing is applied for, sent or shared without the user. Scores are estimates, not predictions of being hired. Tailoring only rewrites, reorders or summarises what is already in the CV, and it never invents skills, employers, dates or results.
 
-**Tests:** 126 automated tests, plus browser tests of the demo and signed-in flows on desktop and phone (guided setup, preparing and submitting an application, automatic reminders, database checks, and checks that other users can't read your data).
+**Tests:** 140 automated tests, plus browser tests of the demo and signed-in flows on desktop and phone (guided setup, preparing and submitting an application, automatic reminders, database checks, and checks that other users can't read your data).
 
 ## Job sources (Phase 2)
 
 | Source | Coverage | Key needed? | Status |
 |---|---|---|---|
 | **Jobicy** | Remote jobs worldwide | No | On by default |
+| **Gulf employer careers pages** | Gulf-based vacancies from employers' own public job boards (Greenhouse, Lever, Ashby, SmartRecruiters, Workable). Starting list of 16 employers; add more with `EMPLOYER_BOARDS` | None | On |
+| **Jooble** | Job search in the UAE, Qatar and Saudi Arabia (Kuwait, Bahrain, Oman with `JOOBLE_COUNTRIES`) | Free key (`JOOBLE_API_KEY`) | Off until you add a key |
 | **Adzuna** | Jobs in about 19 countries (UK, US, India, Singapore and others; **not** the Gulf) | Free key | Off until you add a key |
 | Sample data | Fictional | No | Shown automatically **only** if every live source fails (with a clear warning), or if you set `SHOW_SAMPLE_JOBS=true` |
 
@@ -160,7 +162,7 @@ docs/STRATEGY.md            ← business and technical plan
 
 - Jobicy and the Supabase database are confirmed working on the live site.
 - The Adzuna connector was written from Adzuna's documented response format and has not yet been checked against a live response.
-- No Gulf-specific job source yet (free options are scarce). This is a priority to solve.
+- Gulf coverage is still limited: employer careers pages cover only the employers on our list, and Jooble needs a key. Both were built from the services' published formats and tested against stand-in servers; the live site's `/api/status` shows which employer boards really answered.
 - On the very first visit after setup, jobs are fetched directly while the database fills; from the next visit they come from the database.
 - Search and filtering still happen in the app over up to 3,000 stored jobs. This is fine for now; it moves into the database when the job count grows.
 - A missing or expired job page shows "Page not found", but the server still returns HTTP status 200 instead of 404 (a side-effect of page streaming). Search engines will need this fixed before public launch.

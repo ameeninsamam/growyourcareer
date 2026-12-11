@@ -3,6 +3,7 @@ import { CheckCircle2, CircleDashed, KeyRound, Lock } from "lucide-react";
 import { Badge, Card, CardHeader, PageHeader } from "@/components/ui";
 import { formatAgo } from "@/lib/format";
 import { LIVE_SOURCES } from "@/lib/jobs/sources";
+import { configuredBoards } from "@/lib/jobs/sources/employer-boards";
 import { getNow, getScoredJobs } from "@/lib/workspace/server";
 
 export const metadata: Metadata = { title: "Job Sources — Grow Your Career" };
@@ -13,7 +14,7 @@ export const metadata: Metadata = { title: "Job Sources — Grow Your Career" };
  */
 
 const PLANNED = [
-  { name: "Company career pages (Greenhouse, Lever, Ashby, Workable boards)", note: "Many employers publish their vacancies through public job-board APIs meant for exactly this. We'd add a \"target employers\" list you control." },
+  { name: "Careerjet", note: "Job search API with Gulf country sites. Needs a free partner account; its terms ask for the visitor's details on each search, so it needs a different design." },
   { name: "Remotive", note: "Free remote-jobs API. Its terms require linking back and limit request frequency." },
   { name: "Arbeitnow", note: "Free job board API, mostly Europe." },
   { name: "Employer RSS / XML feeds", note: "Some employers and recruiters offer feeds you can subscribe to." },
@@ -59,9 +60,13 @@ export default async function JobSources() {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
-                    <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-slate-900 hover:underline">
-                      {s.name}
-                    </a>
+                    {s.homepage ? (
+                      <a href={s.homepage} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-slate-900 hover:underline">
+                        {s.name}
+                      </a>
+                    ) : (
+                      <span className="text-sm font-medium text-slate-900">{s.name}</span>
+                    )}
                     {!enabled ? <Badge>Needs an API key</Badge> : st?.ok ? <Badge tone="good">Connected · {st.jobCount} vacancies</Badge> : <Badge tone="bad">Not reachable{st?.error ? "" : " yet"}</Badge>}
                   </div>
                   <p className="mt-1 text-xs text-slate-500">{s.licence.notes}</p>
@@ -69,6 +74,19 @@ export default async function JobSources() {
                     <p className="mt-1 text-xs text-slate-500">
                       To switch it on, add <code>ADZUNA_APP_ID</code> and <code>ADZUNA_APP_KEY</code> (free from developer.adzuna.com) in Vercel. It doesn&apos;t cover the Gulf.
                     </p>
+                  )}
+                  {!enabled && s.id === "jooble" && (
+                    <p className="mt-1 text-xs text-slate-500">
+                      Covers the UAE, Qatar, Saudi Arabia, Kuwait, Bahrain and Oman. To switch it on, request a free key at jooble.org/api/about and add it in Vercel as <code>JOOBLE_API_KEY</code>.
+                    </p>
+                  )}
+                  {s.id === "employers" && (
+                    <details className="mt-1 text-xs text-slate-500">
+                      <summary className="cursor-pointer">Employers checked ({configuredBoards().length})</summary>
+                      <p className="mt-1">
+                        {configuredBoards().map((b) => b.company).join(", ")}. Only their Gulf-based vacancies are shown. More can be added with <code>EMPLOYER_BOARDS</code> in Vercel.
+                      </p>
+                    </details>
                   )}
                   {st && !st.ok && st.error && <p className="mt-1 text-xs text-red-600">{st.error}</p>}
                 </div>
